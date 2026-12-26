@@ -1,0 +1,76 @@
+/* التخزين: قاعدة بيانات مستقلة للإصدار ده بمساحة الجهاز، وبعدها تشغيل البرنامج بالترتيب */
+(async function () {
+  'use strict';
+  const DB = 'act-data-v75', STORE = 'kv', raw = window.localStorage, data = new Map();
+  let db = null;
+  const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  try {
+    const o = indexedDB.open(DB, 1); o.onupgradeneeded = () => o.result.createObjectStore(STORE); db = await req(o);
+    const s = db.transaction(STORE).objectStore(STORE);
+    const [keys, vals] = await Promise.all([req(s.getAllKeys()), req(s.getAll())]);
+    keys.forEach((k, i) => data.set(k, vals[i]));
+    if (!data.has('__migrated')) {
+      /* أول تشغيل: ننسخ بيانات النسخة القديمة من غير ما نلمسها */
+      const tx = db.transaction(STORE, 'readwrite'), st = tx.objectStore(STORE);
+      for (let i = 0; i < raw.length; i++) { const k = raw.key(i), v = raw.getItem(k); data.set(k, v); st.put(v, k); }
+      data.set('__migrated', '1'); st.put('1', '__migrated');
+      await new Promise((ok, no) => { tx.oncomplete = ok; tx.onerror = tx.onabort = () => no(tx.error); });
+    }
+  } catch (e) { db = null; console.error('ACT storage', e); }
+
+  /* الفروع: كل فرع بمفاتيح تخزين لوحدها. الحساب والإعدادات والصلاحيات مشتركة */
+  const GLOBAL = /account_profile|syncQueue|_branches_|shop_profile|_access_|sectionLocks|_theme|_language|authMode|workspace/;
+  let branch = ''; try { branch = raw.getItem('act_branch') || ''; } catch (_) {}
+  const scoped = k => /^act(PhoneManager|Manager)_/.test(k) && !GLOBAL.test(k);
+  const phys = k => (branch && scoped(k) && k.indexOf('@br_') < 0 ? k + '@br_' + branch : k);
+  window.actBranch = () => branch;
+  window.actPhys = k => phys(String(k));
+  window.actBranchGet = (k, id) => { const full = id && scoped(k) ? k + '@br_' + id : k; const v = db ? data.get(full) : raw.getItem(full); return v == null ? null : v; };
+  window.actSetBranch = id => { raw.setItem('act_branch', id); setTimeout(() => location.reload(), 350); };
+
+  if (db) {
+    const channel = 'BroadcastChannel' in window ? new BroadcastChannel(DB) : null;
+    const save = (k, v) => {
+      try {
+        const tx = db.transaction(STORE, 'readwrite'), st = tx.objectStore(STORE);
+        if (v === undefined) st.delete(k); else st.put(v, k);
+        tx.onabort = () => alert('مساحة الجهاز خلصت، وآخر تعديل ماتحفظش. فضّي مساحة وحاول تاني.');
+      } catch (e) { console.error('ACT storage', e); }
+      if (channel) channel.postMessage([k, v]);
+    };
+    if (channel) channel.onmessage = e => { const [k, v] = e.data; if (v === undefined) data.delete(k); else data.set(k, v); };
+    const names = () => Array.from(data.keys()).filter(k => k !== '__migrated' && (branch ? k.indexOf('@br_') < 0 ? !scoped(k) : k.endsWith('@br_' + branch) : k.indexOf('@br_') < 0)).map(k => k.split('@br_')[0]);
+    const api = {
+      getItem: k => (data.has(phys(String(k))) ? data.get(phys(String(k))) : null),
+      setItem: (k, v) => { k = String(k); v = String(v); if (window.actBeforeSave) v = window.actBeforeSave(k, v); k = phys(k); data.set(k, v); save(k, v); },
+      removeItem: k => { k = phys(String(k)); data.delete(k); save(k, undefined); },
+      clear: () => names().forEach(api.removeItem),
+      key: i => names()[i] || null
+    };
+    const store = new Proxy(api, {
+      get: (t, p) => (p === 'length' ? names().length : p in t ? t[p] : data.has(p) ? data.get(p) : undefined),
+      set: (t, p, v) => { api.setItem(p, v); return true; },
+      deleteProperty: (t, p) => { api.removeItem(p); return true; },
+      ownKeys: () => names(),
+      getOwnPropertyDescriptor: (t, p) => (data.has(p) ? { configurable: true, enumerable: true, value: data.get(p), writable: true } : undefined)
+    });
+    Object.defineProperty(window, 'localStorage', { configurable: true, get: () => store });
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  }
+
+  /* تشغيل سكربتات البرنامج بنفس ترتيبها، وبعدها أحداث بداية الصفحة */
+  const queue = { DOMContentLoaded: [], load: [] }, add = [document.addEventListener, window.addEventListener];
+  [document, window].forEach((target, i) => { target.addEventListener = function (type, fn, opt) { if (queue[type]) queue[type].push([target, fn]); else add[i].call(target, type, fn, opt); }; });
+  for (const old of Array.from(document.querySelectorAll('script[type="text/act"]'))) {
+    const s = document.createElement('script');
+    for (const a of old.attributes) if (!['type', 'defer', 'data-type'].includes(a.name)) s.setAttribute(a.name, a.value);
+    if (old.dataset.type) s.type = old.dataset.type;
+    s.async = false;
+    if (old.src) await new Promise(done => { s.onload = s.onerror = done; old.replaceWith(s); });
+    else { s.textContent = old.textContent; old.replaceWith(s); }
+  }
+  document.addEventListener = add[0]; window.addEventListener = add[1];
+  const fire = type => queue[type].forEach(([t, fn]) => { try { const e = new Event(type); if (typeof fn === 'function') fn.call(t, e); else fn.handleEvent(e); } catch (err) { console.error(err); } });
+  fire('DOMContentLoaded');
+  if (document.readyState === 'complete') fire('load'); else window.addEventListener('load', () => fire('load'));
+})();
