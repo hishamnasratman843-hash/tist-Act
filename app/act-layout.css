@@ -24,7 +24,7 @@ html[data-theme="light"]{--al-bg:#fff;--al-text:#475569;--al-line:#e2e8f0;--al-o
 @media (max-width:899px){
  html.al-new #al-bottom{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:10001;background:var(--al-bg);color:var(--al-text);border-top:1px solid var(--al-line);padding:6px 0 calc(8px + env(safe-area-inset-bottom,0px))}
  html.al-new body{padding-bottom:70px!important}
- html.al-new #bottom-navigation .bottom-nav-button,html.al-new #mobile-nav-menu-toggle{display:none!important}
+ html.al-new #bottom-navigation .bottom-nav-button{display:none!important}
  html.al-new #pro-page{bottom:66px!important}
 }
 #al-bottom button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;padding:4px 0}#al-bottom button.on{color:var(--al-ont);font-weight:700}
@@ -93,3 +93,18 @@ html.al-new #home-section .dashboard-sections-heading,html.al-new #home-section 
 #training-section #act-tp .pu-cats button.pu-cc{padding:8px 2px!important}#act-tp .pu-cc strong{font-size:11.5px}
 @media (min-width:900px){#training-section #act-tp .pu-cats{grid-template-columns:repeat(8,minmax(0,1fr))}}
 @media (max-width:600px){#app-content #training-section{padding-left:8px!important;padding-right:8px!important;margin-left:0!important;margin-right:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box}}
+
+#al-shade{display:none}
+@media (max-width:899px){
+ html.al-drawer #al-shade{display:block;position:fixed;inset:0;z-index:2147481000;background:rgba(15,39,74,.55)}
+ html.al-drawer #al-side{display:flex!important;flex-direction:column;position:fixed;top:0;bottom:0;right:0;width:min(300px,84vw);z-index:2147481001;background:var(--al-bg);color:var(--al-text);font-size:15px;animation:al-in .18s ease-out;overflow:hidden}
+ html.al-drawer #al-side .al-head{flex-direction:column;text-align:center;border:0;padding:20px 12px 8px}
+ html.al-drawer #al-side .al-head .br-mini,html.al-drawer #al-side .al-head>b{width:88px;height:88px;border-radius:24px;font-size:34px;background:linear-gradient(160deg,#fbbf24,#ea580c)}
+ html.al-drawer #al-side .al-head strong{font-size:20px}
+ html.al-drawer #al-side .al-user,html.al-drawer #al-side summary{display:none!important}
+ html.al-drawer #al-side .al-scroll button{padding:6px 8px;font-weight:700}
+ html.al-drawer #al-side .al-scroll svg{width:40px;height:40px;padding:10px;box-sizing:border-box;border-radius:12px;background:var(--al-on);color:var(--al-ont)}
+ html.al-drawer #al-side .al-scroll button.on{background:#0b55c4;color:#fff}
+ html.al-drawer #act-owner-contact-root{display:none!important}
+}
+@keyframes al-in{from{transform:translateX(100%)}to{transform:none}}

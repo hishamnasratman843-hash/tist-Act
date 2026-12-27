@@ -32,6 +32,7 @@ import {
     setDoc,
     collection,
     getDocs,
+    onSnapshot,
     deleteDoc,
     query,
     where
@@ -1212,13 +1213,14 @@ async function loginWithEmail() {
             !currentAuthUser.emailVerified
         ) {
 
+            await sendEmailVerification(currentAuthUser).catch(() => {});
             await signOut(auth);
 
             setAuthScreenMode("login");
 
             alert(
                 currentLanguage === "ar"
-                    ? "حسابك غير مؤكد. افتح رسالة التأكيد في بريدك الإلكتروني أولاً."
+                    ? "لازم تأكد بريدك الأول: بعتنالك رابط على الإيميل (بص في Spam كمان). دوس عليه وبعدين سجّل دخول."
                     : "Your email is not verified. Please check your inbox."
             );
 
@@ -1687,6 +1689,7 @@ currentSection = "home";
 loadUserData();
 
 // الأقسام تعيد تحميل بيانات المستخدم بعد اكتمال المزامنة السحابية.
+actStartLiveSync(user);
 window.dispatchEvent(new Event("act-user-data-ready"));
 
 ensurePreviousDaysClosed();
@@ -2280,13 +2283,13 @@ async function showActFirstWelcome(appReady) {
       </div>`;
     document.body.appendChild(layer);
     await Promise.all([
-        new Promise(resolve => setTimeout(resolve, 5200)),
+        new Promise(resolve => setTimeout(resolve, 900)),
         Promise.resolve(appReady)
     ]);
-    layer.style.transition = "opacity .55s ease, transform .55s ease";
+    layer.style.transition = "opacity .2s ease, transform .2s ease";
     layer.style.opacity = "0";
     layer.style.transform = "scale(1.025)";
-    await new Promise(resolve => setTimeout(resolve, 580));
+    await new Promise(resolve => setTimeout(resolve, 200));
     layer.remove();
 }
 
@@ -2764,6 +2767,59 @@ window.actShopNames = {
     exists: async name => (await getDoc(doc(db, "shopNames", name))).exists(),
     add: async name => { if (!(await window.actShopNames.exists(name))) await setDoc(doc(db, "shopNames", name), { at: Date.now() }); }
 };
+
+// ======================================================
+// ACT LIVE SYNC: أي تعديل يوصل للأجهزة التانية على طول
+// ======================================================
+let actLiveStop = null;
+const actLiveSent = new Map();
+function actStartLiveSync(user) {
+    if (actLiveStop) { actLiveStop(); actLiveStop = null; }
+    actLiveSent.clear();
+    const uid = user.uid;
+    let redraw = null;
+    const repaint = () => {
+        clearTimeout(redraw);
+        redraw = setTimeout(() => {
+            const el = document.activeElement;
+            if (el && /INPUT|TEXTAREA|SELECT/.test(el.tagName)) return repaint(); // مانمسحش اللي بيتكتب
+            window.dispatchEvent(new Event("act-user-data-ready"));
+        }, 250);
+    };
+    try {
+        actLiveStop = onSnapshot(collection(db, "users", uid, "appData"), async snapshot => {
+            const waiting = new Set(getCloudSyncQueue(uid).map(task => task.key));
+            for (const change of snapshot.docChanges()) {
+                if (change.type === "removed" || change.doc.metadata.hasPendingWrites) continue;
+                const data = change.doc.data();
+                if (!data || !data.key || typeof data.value !== "string" || waiting.has(data.key)) continue;
+                const value = await actUnpackImages(uid, data.value);
+                actLiveSent.set(data.key, value);
+                if (localStorage.getItem(data.key) === value) continue;
+                localStorage.setItem(data.key, value);
+                repaint();
+            }
+        }, error => console.warn("ACT live sync stopped", error));
+    } catch (error) { console.warn("ACT live sync unavailable", error); }
+}
+const actDirty = new Set();
+let actDirtyTimer = null;
+window.actAfterSave = key => {
+    if (!actLiveStop || !currentUser || key.includes("syncQueue") || !key.includes("_" + currentUser.uid)) return;
+    actDirty.add(key);
+    clearTimeout(actDirtyTimer);
+    actDirtyTimer = setTimeout(() => {
+        for (const k of Array.from(actDirty)) {
+            actDirty.delete(k);
+            const value = localStorage.getItem(k);
+            const physical = window.actPhys ? window.actPhys(k) : k;
+            if (value === null || actLiveSent.get(physical) === value) continue;
+            actLiveSent.set(physical, value);
+            saveUserDataToCloud(k, value);
+        }
+    }, 200);
+};
+window.addEventListener("online", () => { if (currentUser) flushCloudSyncQueue(currentUser); });
 
 window.actShowSubscription = (user, info) => actRenderSubscriptionScreen(user, info);
 
@@ -21983,7 +22039,7 @@ document.documentElement.classList.toggle(
   function show(view){['act-training-owner-view','act-training-login-view','act-training-trainer-view'].forEach(id=>{const el=$(id);if(el)el.hidden=id!==view;});}
   function open(){const app=$('main-page'),content=$('app-content'),device=$('devices-main-section');if(app)app.style.display='block';if(content)content.style.display='block';if(device)device.style.display='none';document.querySelectorAll('#home-section,#customers-section,#employees-section,#wallet-section,#account-section,#independent-sales-section,#independent-purchases-section,#more-section,#day-close-section,.act-extra-section').forEach(n=>{if(n!==section)n.style.display='none';});section.hidden=false;section.style.setProperty('display','block','important');document.getElementById('nav-more')?.classList.add('active');document.querySelectorAll('.bottom-nav-button').forEach(n=>{if(n.id!=='nav-more')n.classList.remove('active')});show('act-training-owner-view');loadTrainers();window.scrollTo({top:0,behavior:'smooth'});}
   const trainerEmailForUsername=username=>`${String(username||'').trim().toLowerCase()}@trainers.actmanager.invalid`;
-  async function loadTrainers(){const uid=ownerUid(),list=$('act-training-trainers-list');if(!uid){show('act-training-login-view');return;}if(!list)return;list.innerHTML='<div class="act-extra-empty">جارٍ تحميل حسابات المدربين...</div>';try{const q=query(collection(db,'actTrainingTrainers'),where('ownerUid','==',uid));const snap=await getDocs(q);const term=($('act-training-trainer-search')?.value||'').trim().toLowerCase();const rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>String(x.name||'').toLowerCase().includes(term));list.innerHTML=rows.length?rows.map(t=>`<article class="act-extra-item act-training-card"><div class="act-training-person-head"><div class="act-training-avatar">${t.photo?`<img src="${t.photo}" alt="صورة المدرب">`:'👨‍🏫'}</div><div class="act-training-person-info"><strong>${esc(t.name||'مدرب بدون اسم')}</strong></div></div><div class="act-extra-actions"><button type="button" data-training-enter="${esc(t.id)}">دخول المدرب — تأكيد كلمة المرور</button></div></article>`).join(''):'<div class="act-extra-empty">لا توجد حسابات مدربين حتى الآن.</div>'; }catch(e){console.error(e);list.innerHTML='<div class="act-extra-empty">تعذر تحميل المدربين. راجع صلاحيات Firestore.</div>';}}
+  async function loadTrainers(){const uid=ownerUid(),list=$('act-training-trainers-list');if(!uid){show('act-training-login-view');return;}if(!list)return;list.innerHTML='<div class="act-extra-empty">جارٍ تحميل حسابات المدربين...</div>';try{const q=query(collection(db,'actTrainingTrainers'),where('ownerUid','==',uid));const snap=await getDocs(q);const term=($('act-training-trainer-search')?.value||'').trim().toLowerCase();const rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>(x.branch||'')===(window.actBranch?window.actBranch():'')).filter(x=>String(x.name||'').toLowerCase().includes(term));list.innerHTML=rows.length?rows.map(t=>`<article class="act-extra-item act-training-card"><div class="act-training-person-head"><div class="act-training-avatar">${t.photo?`<img src="${t.photo}" alt="صورة المدرب">`:'👨‍🏫'}</div><div class="act-training-person-info"><strong>${esc(t.name||'مدرب بدون اسم')}</strong></div></div><div class="act-extra-actions"><button type="button" data-training-enter="${esc(t.id)}">دخول المدرب — تأكيد كلمة المرور</button></div></article>`).join(''):'<div class="act-extra-empty">لا توجد حسابات مدربين حتى الآن.</div>'; }catch(e){console.error(e);list.innerHTML='<div class="act-extra-empty">تعذر تحميل المدربين. راجع صلاحيات Firestore.</div>';}}
   const createPanel=$('act-training-create-panel'), studentPanel=$('act-training-student-panel'), financePanel=$('act-training-finance-panel');
   const reveal=(panel,focusId)=>{if(!panel)return;panel.hidden=false;panel.scrollIntoView({behavior:'smooth',block:'start'});if(focusId)setTimeout(()=>$(focusId)?.focus(),180);};
   const conceal=panel=>{if(panel)panel.hidden=true;};
@@ -21997,7 +22053,7 @@ document.documentElement.classList.toggle(
   $('act-training-finance-cancel')?.addEventListener('click',()=>conceal(financePanel));
   $('act-training-finance-cancel-bottom')?.addEventListener('click',()=>conceal(financePanel));
   $('act-training-trainer-photo')?.addEventListener('change',()=>{const f=$('act-training-trainer-photo').files?.[0];if(!f)return;if(!f.type.startsWith('image/')||f.size>8*1024*1024){alert('اختر صورة واضحة لا تتجاوز 8 ميجابايت.');$('act-training-trainer-photo').value='';return;}const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),scale=Math.min(1,420/Math.max(im.width,im.height));c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));c.getContext('2d').drawImage(im,0,0,c.width,c.height);trainerPhotoData=c.toDataURL('image/jpeg',.68);$('act-training-trainer-photo-preview').innerHTML=`<img src="${trainerPhotoData}" alt="معاينة صورة المدرب">`;};im.src=String(r.result);};r.readAsDataURL(f);});
-  $('act-training-trainer-form')?.addEventListener('submit',async e=>{e.preventDefault();const uid=ownerUid();if(!uid||!trainingAuth){alert('يجب تسجيل دخول صاحب البرنامج أولًا.');return;}const username=$('act-training-trainer-username').value.trim().toLowerCase(),password=$('act-training-trainer-password').value; if(!/^[a-z0-9._-]{3,40}$/.test(username)){alert('اسم المستخدم يجب أن يتكون من 3 إلى 40 حرفًا إنجليزيًا أو رقمًا.');return;}const btn=e.submitter;if(btn)btn.disabled=true;try{const exists=await getDocs(query(collection(db,'actTrainingTrainers'),where('ownerUid','==',uid),where('username','==',username)));if(!exists.empty)throw new Error('اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.');const cred=await actRetryNetwork(() => createUserWithEmailAndPassword(trainingAuth,trainerEmailForUsername(username),password));const id=cred.user.uid;const profile={ownerUid:uid,username,name:$('act-training-trainer-name').value.trim(),phone:$('act-training-trainer-phone').value.trim(),nationalId:$('act-training-trainer-national').value.trim(),photo:trainerPhotoData,specialty:$('act-training-trainer-specialty').value.trim(),salary:Number($('act-training-trainer-salary').value)||0,notes:$('act-training-trainer-notes').value.trim(),createdAt:new Date().toISOString()};await setDoc(trainerRef(id),profile);await signOut(trainingAuth);e.target.reset();trainerPhotoData='';$('act-training-trainer-photo-preview').textContent='لم يتم اختيار صورة';$('act-training-trainer-salary').value='0';alert('تم إنشاء حساب المدرب. أعطه اسم المستخدم وكلمة المرور التي حددتها له.');await loadTrainers();}catch(err){console.error('Create trainer error',err);alert(err.code==='auth/email-already-in-use'?'اسم المستخدم مستخدم بالفعل.':'تعذر إنشاء الحساب: '+(err.message||err));}finally{if(btn)btn.disabled=false;}});
+  $('act-training-trainer-form')?.addEventListener('submit',async e=>{e.preventDefault();const uid=ownerUid();if(!uid||!trainingAuth){alert('يجب تسجيل دخول صاحب البرنامج أولًا.');return;}const username=$('act-training-trainer-username').value.trim().toLowerCase(),password=$('act-training-trainer-password').value; if(!/^[a-z0-9._-]{3,40}$/.test(username)){alert('اسم المستخدم يجب أن يتكون من 3 إلى 40 حرفًا إنجليزيًا أو رقمًا.');return;}const btn=e.submitter;if(btn)btn.disabled=true;try{const exists=await getDocs(query(collection(db,'actTrainingTrainers'),where('ownerUid','==',uid),where('username','==',username)));if(!exists.empty)throw new Error('اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.');const cred=await actRetryNetwork(() => createUserWithEmailAndPassword(trainingAuth,trainerEmailForUsername(username),password));const id=cred.user.uid;const profile={ownerUid:uid,branch:window.actBranch?window.actBranch():'',username,name:$('act-training-trainer-name').value.trim(),phone:$('act-training-trainer-phone').value.trim(),nationalId:$('act-training-trainer-national').value.trim(),photo:trainerPhotoData,specialty:$('act-training-trainer-specialty').value.trim(),salary:Number($('act-training-trainer-salary').value)||0,notes:$('act-training-trainer-notes').value.trim(),createdAt:new Date().toISOString()};await setDoc(trainerRef(id),profile);await signOut(trainingAuth);e.target.reset();trainerPhotoData='';$('act-training-trainer-photo-preview').textContent='لم يتم اختيار صورة';$('act-training-trainer-salary').value='0';alert('تم إنشاء حساب المدرب. أعطه اسم المستخدم وكلمة المرور التي حددتها له.');await loadTrainers();}catch(err){console.error('Create trainer error',err);alert(err.code==='auth/email-already-in-use'?'اسم المستخدم مستخدم بالفعل.':'تعذر إنشاء الحساب: '+(err.message||err));}finally{if(btn)btn.disabled=false;}});
   $('act-training-trainer-search')?.addEventListener('input',loadTrainers);
   $('act-training-trainers-list')?.addEventListener('click',async e=>{const enter=e.target.closest('[data-training-enter]');if(!enter)return;const id=enter.dataset.trainingEnter;const snap=await getDoc(trainerRef(id));if(!snap.exists()){alert('حساب المدرب غير موجود.');return;}const profile={id,...snap.data()};const password=window.prompt(`تأكيد هوية المدرب: ${profile.name||profile.username}\nليفتح المدرب ملفه، يجب أن يدخل كلمة مروره بنفسه.`);if(password===null)return;if(!password){alert('يجب إدخال كلمة المرور للتحقق.');return;}enter.disabled=true;try{if(trainingAuth.currentUser)await signOut(trainingAuth);const credential=await window.actSec.signIn(trainerEmailForUsername(profile.username), () => signInWithEmailAndPassword(trainingAuth,trainerEmailForUsername(profile.username),password));if(credential.user.uid!==id)throw new Error('بيانات الحساب لا تطابق هذا المدرب.');await signOut(trainingAuth);trainerProfile=profile;ownerMode=true;await loadTrainerWorkspace();}catch(err){try{if(trainingAuth.currentUser)await signOut(trainingAuth);}catch(_){}console.error('Trainer identity verification failed',err);alert(err.code==='auth/invalid-credential'||err.code==='auth/wrong-password'||err.code==='auth/user-not-found'?'كلمة المرور غير صحيحة. لن يتم فتح ملف المدرب.':'تعذر التحقق من هوية المدرب: '+(err.message||err));}finally{enter.disabled=false;}});
   $('act-training-login-form')?.addEventListener('submit',async e=>{e.preventDefault();try{const username=$('act-training-login-username').value.trim().toLowerCase();const cred=await window.actSec.signIn(trainerEmailForUsername(username), () => signInWithEmailAndPassword(trainingAuth,trainerEmailForUsername(username),$('act-training-login-password').value));const snap=await getDoc(doc(trainingDb,'actTrainingTrainers',cred.user.uid));if(!snap.exists()||snap.data().username!==username){await signOut(trainingAuth);throw new Error('اسم المستخدم أو كلمة المرور غير صحيحة.');}trainerProfile={id:cred.user.uid,...snap.data()};ownerMode=false;await loadTrainerWorkspace();}catch(err){alert('تعذر تسجيل الدخول: '+(err.code==='auth/invalid-credential'?'اسم المستخدم أو كلمة المرور غير صحيحة.':(err.message||err)));}});

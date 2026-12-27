@@ -55,7 +55,7 @@
     const sales = get('sales').filter(s => dayOf(s) === today());
     return { n: sales.length, total: sales.reduce((t, s) => t + num(s.total), 0), low: get('accessories').filter(a => num(a.quantity) <= num(a.minimum == null ? (a.minQuantity == null ? 3 : a.minQuantity) : a.minimum)).length };
   }
-  function switchTo(id) { if (!boss()) return alert('التنقل بين الفروع للمدير بس 🔒'); if (id === current()) return; window.actSetBranch(id); }
+  function switchTo(id) { if (!boss()) return alert('التنقل بين الفروع للمدير بس 🔒'); if (id === current()) return; window.actSetBranch(id, (branches().find(b => b.id === id) || {}).name); }
   function addBranch() {
     if (!boss()) return alert('إضافة الفروع للمدير بس 🔒');
     sheet('➕ فرع جديد', field('br-name', 'اسم الفرع') + field('br-addr', 'العنوان والتليفون') + '<p class="br-m">الفرع بيبدأ فاضي: مخزن وفلوس وعمال ومبيعات لوحده.</p><button type="button" class="br-main" data-br-save>فتح الفرع</button>', t => {
@@ -75,10 +75,10 @@
     const home = $('home-section'); if (!home) return;
     let box = $('br-home');
     if (!box) { box = document.createElement('div'); box.id = 'br-home'; box.dir = 'rtl'; home.prepend(box); force = true;
-      box.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if (t.dataset.brGo != null) switchTo(t.dataset.brGo); else if (t.dataset.brAct === 'add') addBranch(); else if (t.dataset.brAct === 'shop') editShop(); else if (t.dataset.brAct === 'scan') scan(); else if (t.dataset.brAct === 'sellers') sellers(); }); }
+      box.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if (t.dataset.brGo != null) switchTo(t.dataset.brGo); else if (t.dataset.brAct === 'add') addBranch(); else if (t.dataset.brAct === 'shop') editShop(); else if (t.dataset.brAct === 'scan') quickScan(); else if (t.dataset.brAct === 'sellers') sellers(); }); }
     const list = branches(), p = profile(), rows = list.map(b => Object.assign({ b }, stats(b.id)));
     const s = JSON.stringify([rows, p, current(), boss()]); if (!force && s === sig) return; sig = s;
-    box.innerHTML = '<div class="br-head">' + photoTag(p.photo, 'br-mini') + '<div><b>' + esc(p.name || 'محلي') + '</b><small>' + esc(branchName()) + '</small></div>' + (boss() ? '<button type="button" data-br-act="shop">⚙ بيانات المحل</button>' : '') + '</div>' +
+    box.innerHTML = '<div class="br-head">' + photoTag(p.photo, 'br-mini') + '<div><b>' + esc(p.name || branchName()) + '</b><small>' + esc(branchName()) + '</small></div>' + (boss() ? '<button type="button" data-br-act="shop">⚙ بيانات المحل</button>' : '') + '</div>' +
       (boss() ? '<div class="br-title">🏬 الفروع <small>' + list.length + '</small></div>' + rows.map(r => '<button type="button" class="br-row' + (r.b.id === current() ? ' on' : '') + '" data-br-go="' + esc(r.b.id) + '"><span><b>' + esc(r.b.name) + '</b><small>' + r.n + ' فاتورة النهارده • ' + r.low + ' صنف ناقص</small></span><span><b>' + fmt(r.total) + ' ج</b><small>' + (r.b.id === current() ? 'الفرع الحالي' : 'دخول ‹') + '</small></span></button>').join('') + '<button type="button" class="br-add" data-br-act="add">➕ إضافة فرع</button>' : '') +
       '<div class="br-two"><button type="button" data-br-act="scan">📷 اسكان إكسسوار</button><button type="button" data-br-act="sellers">📅 سجل البائعين</button></div>';
     hydrate(box);
@@ -97,8 +97,21 @@
         if (t.hasAttribute('data-br-cam')) window.actProScan().then(code => { if (!code) return; const hit = store().read().find(a => codeOf(a) === code || String(a.code) === code); if (hit) product(hit.id, 'sell'); else alert('مفيش منتج بالكود ده: ' + code); });
       });
   }
+  /* نافذة صغيرة: الكاميرا بتفتح على طول، ولو قفلتها تختار بالاسم أو الكود */
+  function quickScan() {
+    if (!can('sales') && !can('inventory')) return alert('مش مصرح ليك 🔒');
+    const find = q => { q = String(q).trim().toLowerCase(); return store() ? store().read().filter(a => !q || String(a.name).toLowerCase().includes(q) || codeOf(a).toLowerCase().includes(q)) : []; };
+    const list = q => find(q).slice(0, 6).map(a => '<button type="button" class="br-row" data-br-item="' + esc(a.id) + '"><span><b>' + esc(a.name) + '</b><small>' + esc(codeOf(a)) + '</small></span><span><b>' + num(a.quantity) + '</b></span></button>').join('') || '<p class="br-m">مفيش منتج.</p>';
+    const open = code => { const hit = store().read().find(a => codeOf(a) === code || String(a.code) === code); if (hit) product(hit.id, 'sell'); else alert('مفيش منتج بالكود ده: ' + code); };
+    const camera = () => window.actProScan().then(code => { if (code) open(code); });
+    const el = sheet('📷 اسكان', '<button type="button" class="br-main" data-br-cam>📷 الكاميرا</button><label class="br-f"><input id="br-q" placeholder="أو اكتب اسم المنتج أو الكود"></label><div id="br-list">' + list('') + '</div>', t => { if (t.dataset.brItem) product(t.dataset.brItem, 'sell'); else if (t.hasAttribute('data-br-cam')) camera(); });
+    el.classList.add('br-small');
+    el.addEventListener('input', e => { if (e.target.id === 'br-q') $('br-list').innerHTML = list(e.target.value); });
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.actProScan) camera();
+  }
   function product(id, mode) {
     const a = store().read().find(x => String(x.id) === String(id)); if (!a) return;
+    const small = !!document.querySelector('#br-sheet.br-small') || window.innerWidth > 0;
     let qty = 1; const low = num(a.quantity) <= minOf(a);
     const moves = store().readMovements().filter(m => String(m.itemId) === String(a.id)).slice(0, 8);
     const form = mode === 'sell'
@@ -135,6 +148,7 @@
         }
         paintHome(true);
       });
+    const box = $('br-sheet'); if (box && small) box.classList.add('br-small');
   }
   function label(a) {
     const holder = document.createElement('div'); new window.QRCode(holder, { text: codeOf(a), width: 160, height: 160 });
@@ -164,12 +178,19 @@
     const page = $('login-page'); if (!page || $('br-login')) return;
     const box = document.createElement('div'); box.id = 'br-login'; box.dir = 'rtl';
     const f = (id, l, type, ph, opt) => '<label for="' + id + '">' + l + '<em class="' + (opt ? 'o' : '') + '">' + (opt ? 'اختياري' : 'إجباري') + '</em></label><div class="br-in"><input id="' + id + '" type="' + type + '" placeholder="' + ph + '">' + (type === 'password' ? '<button type="button" data-br-eye="' + id + '">👁</button>' : '') + '</div>';
-    box.innerHTML = '<div class="br-card"><div class="br-logo">ACT</div><h1>ACT Manager</h1><p>حساب واحد لكل تفاصيل محلك</p><div class="br-tabs"><button type="button" class="on" data-br-tab="in">تسجيل الدخول</button><button type="button" data-br-tab="up">إنشاء حساب جديد</button></div>' +
+    box.innerHTML = '<div class="br-card act-login-card-new"><div class="act-login-logo"><span>ACT</span><i></i></div><div class="act-login-title">ACT <span>Manager</span></div><div class="act-login-subtitle">COMPLETE SHOP MANAGEMENT SYSTEM</div><div class="act-login-slogan">إدارة أسهل .. نجاح أكبر</div><div id="br-msg" role="alert" hidden></div><div class="br-tabs"><button type="button" class="on" data-br-tab="in">تسجيل الدخول</button><button type="button" data-br-tab="up">إنشاء حساب جديد</button></div>' +
       '<div data-br-pane="in">' + f('br-email', 'البريد الإلكتروني', 'email', 'name@example.com') + f('br-pass', 'كلمة المرور', 'password', '••••••••') + '<button type="button" class="br-link" data-br-proxy="reset-password-button">نسيت كلمة المرور؟</button><button type="button" class="br-main" data-br-login>تسجيل الدخول</button><button type="button" class="br-alt" data-br-proxy="google-login-button">الدخول بحساب Google</button><button type="button" class="br-link" data-br-proxy="act-prelogin-support-link">💬 محتاج مساعدة؟ كلم الدعم</button></div>' +
       '<div data-br-pane="up" hidden>' + f('br-own', 'اسم صاحب الحساب', 'text', 'مثال: أحمد محمد') + f('br-sn', 'اسم المحل', 'text', 'مثال: معرض النور') + '<div class="br-warn" id="br-dup" hidden>⚠ يوجد محل مسجل بنفس الاسم، تقدر تكمل عادي.</div><label>صورة المحل<em class="o">اختياري</em></label><label class="br-up"><span id="br-upt">📷 صوّر المحل أو اختار صورة</span><input type="file" accept="image/*" id="br-file" hidden></label><label for="br-field">مجال النشاط<em>إجباري</em></label><div class="br-in"><select id="br-field"><option value="">اختر مجال تجارتك…</option><option>موبايلات وصيانة</option><option>إكسسوارات</option><option>قطع غيار</option><option>مركز تدريب</option><option>أخرى</option></select></div>' +
       f('br-ph', 'رقم الموبايل', 'tel', '01XXXXXXXXX') + f('br-em2', 'البريد الإلكتروني', 'email', 'name@example.com') + f('br-ad', 'العنوان', 'text', 'المحافظة، المدينة، الشارع') + f('br-p1', 'كلمة المرور', 'password', '8 خانات على الأقل') + f('br-p2', 'تأكيد كلمة المرور', 'password', '••••••••') + '<button type="button" class="br-main" data-br-signup>إنشاء الحساب</button></div></div>';
-    page.appendChild(box); page.classList.add('br-skin');
+    (page.querySelector('.act-login-center') || page).insertBefore(box, page.querySelector('.act-login-footer')); page.classList.add('br-skin');
     let photo = '';
+    /* رسائل البرنامج بتظهر جوه الكارت كمان، مش بس في نافذة منبثقة */
+    const say = m => { const n = $('br-msg'); n.textContent = m || ''; n.hidden = !m; if (m) n.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+    const native = window.alert.bind(window);
+    window.alert = m => { if (page.style.display !== 'none' && page.getClientRects().length) say(String(m)); else native(m); };
+    const busy = () => { const pairs = [['email-login-button', '[data-br-login]', 'تسجيل الدخول'], ['create-account-button', '[data-br-signup]', 'إنشاء الحساب']]; pairs.forEach(x => { const o = $(x[0]), m = box.querySelector(x[1]); if (o && m) { m.disabled = o.disabled; m.textContent = o.disabled ? 'ثانية واحدة…' : x[2]; } }); };
+    ['email-login-button', 'create-account-button'].forEach(id => { const o = $(id); if (o) new MutationObserver(busy).observe(o, { attributes: true, childList: true }); });
+    box.addEventListener('click', () => say(''), true);
     const tab = t => { box.querySelectorAll('[data-br-tab]').forEach(b => b.classList.toggle('on', b.dataset.brTab === t)); box.querySelectorAll('[data-br-pane]').forEach(p => { p.hidden = p.dataset.brPane !== t; }); };
     const fill = (email, pass) => { $('login-email').value = email; $('login-password').value = pass; };
     box.addEventListener('click', e => {
@@ -201,7 +222,7 @@
     try { window.actShopNames && window.actShopNames.add(norm(d.name)).catch(() => {}); } catch (_) {}
   }
 
-  window.actBranches = { scan, sellers, addBranch, editShop, profile, branchName, list: branches, switchTo };
+  window.actBranches = { scan: quickScan, fullScan: scan, sellers, addBranch, editShop, profile, branchName, list: branches, switchTo };
   const tick = () => { buildLogin(); try { applyPending(); } catch (_) {} const m = $('main-page'); if (m && m.getClientRects().length) paintHome(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
   setInterval(tick, 2000);

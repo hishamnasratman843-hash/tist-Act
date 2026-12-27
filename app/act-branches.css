@@ -15,17 +15,27 @@ html[data-theme="light"] #br-sheet{background:#eef4fd;color:#0f3a75}
 .br-f select option{color:#111}.br-m{opacity:.75;font-size:13px}.br-center{text-align:center;margin-bottom:10px}.br-center .br-ph{margin:0 auto 8px}.br-center label{display:inline-block}
 .br-main{width:100%;background:linear-gradient(135deg,#1454ad,#2f86e0)!important;color:#fff!important;border:0!important;border-radius:14px!important;padding:13px!important;font-weight:800;margin-top:8px;cursor:pointer}
 .br-qty{display:flex;align-items:center;gap:14px;padding:8px 0}.br-qty span{flex:1}.br-qty button{width:40px;height:40px;border-radius:12px;border:1px solid rgba(128,140,170,.4);background:rgba(128,140,170,.15);font-size:20px}
-/* شاشة الدخول */
-#login-page.br-skin{background:linear-gradient(180deg,#c9dcf7,#cdeaf2)!important;overflow-y:auto!important}
-#login-page.br-skin>*:not(#br-login):not(#al-version){display:none!important}
-#br-login{width:100%;max-width:440px;margin:0 auto;padding:14px 12px 40px;box-sizing:border-box;color:#0f2f57}
-.br-card{background:#f7faff;border-radius:20px;padding:20px 16px;box-shadow:0 12px 40px #1e40af26}.br-logo{width:58px;height:58px;border-radius:16px;margin:0 auto 8px;background:linear-gradient(135deg,#1d4ed8,#38bdf8);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
-.br-card h1{font-size:21px;text-align:center;margin:0;color:#14447e}.br-card p{text-align:center;font-size:13px;margin:4px 0 14px}
-.br-tabs{display:flex;background:#fff;border:1px solid #cfdcee;border-radius:16px;padding:5px}#br-login .br-tabs button{flex:1;border:0;background:none;border-radius:12px;padding:11px 0;font-weight:700;color:#3b74c4}#br-login .br-tabs button.on{box-shadow:0 3px 12px #1e40af33;color:#1454ad}
-#br-login label{display:flex;gap:8px;align-items:center;font-weight:700;font-size:14px;margin:12px 2px 5px}#br-login em{font-style:normal;font-size:11px;color:#b4233a;background:#fdeef0;border:1px solid #f3bcc4;border-radius:8px;padding:0 8px}#br-login em.o{color:#4a6f9f;background:#eef4fd;border-color:#cfdef3}
-.br-in{display:flex;background:#fff;border:1.5px solid #c9d8ec;border-radius:14px}#br-login .br-in input,#br-login .br-in select{flex:1;min-width:0;border:0;background:transparent;padding:12px 14px;color:#0f2f57;outline:0}#br-login .br-in button{border:0;background:none;padding:0 12px}
-#br-login label.br-up{justify-content:center;border:2px dashed #7ba6e6;border-radius:16px;padding:16px;cursor:pointer}
-.br-warn{margin-top:8px;background:#fff7e6;border:1px solid #f0c36d;color:#8a5a00;border-radius:12px;padding:8px 12px;font-size:12.5px}
-#br-login .br-link{display:block;width:100%;border:0;background:none;color:#1d5fbe;font-weight:700;padding:10px 0}#br-login .br-alt{width:100%!important;background:#fff!important;margin-top:8px;font-weight:700}
-#login-page.br-skin{margin:0!important;padding:0!important;min-height:100vh;top:0!important}body:has(>#login-page.br-skin:not([style*="none"])){background:#c9dcf7!important;padding-top:0!important;margin-top:0!important}
+/* شاشة الدخول: نفس خلفية ورسومات البرنامج، والفورم الجديد */
+#login-page.br-skin .act-login-card{display:none!important}
+#login-page.br-skin{overflow-y:auto!important}
+#br-login{width:100%;max-width:420px;margin:0 auto;box-sizing:border-box;position:relative;z-index:5;color:#fff}
+.br-card{background:rgba(14,15,18,.93);border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:20px 18px;box-shadow:0 24px 60px #000a;text-align:center}
+.br-tabs{display:flex;background:#0c0d10;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:4px;margin-top:12px}
+#br-login .br-tabs button{flex:1;border:0;background:none;border-radius:11px;padding:10px 0;font-weight:700;color:#9aa3b2;cursor:pointer}#br-login .br-tabs button.on{background:linear-gradient(90deg,#007bff,#00b4ff);color:#fff}
+#br-login [data-br-pane]{text-align:right}
+#br-login label{display:flex;gap:8px;align-items:center;font-weight:700;font-size:13.5px;margin:11px 2px 5px;color:#e5e7eb}#br-login em{font-style:normal;font-size:10.5px;color:#fca5a5;border:1px solid #7f1d1d;border-radius:8px;padding:0 7px}#br-login em.o{color:#9ca3af;border-color:#374151}
+.br-in{display:flex;background:#0b0c0f;border:1px solid rgba(255,255,255,.16);border-radius:12px}#br-login .br-in input,#br-login .br-in select{flex:1;min-width:0;border:0;background:transparent;padding:12px;color:#fff;outline:0;margin:0}#br-login .br-in select option{color:#111}#br-login .br-in button{border:0;background:none;padding:0 12px;color:#fff}
+#br-login .br-main{width:100%;background:linear-gradient(90deg,#00a6ff,#006bff)!important;margin-top:14px}
+#br-login label.br-up{justify-content:center;border:2px dashed #374151;border-radius:14px;padding:14px;cursor:pointer}
+.br-warn{margin-top:8px;background:#2a2213;border:1px solid #d97706;color:#fbbf24;border-radius:12px;padding:8px 12px;font-size:12.5px}
+#br-msg{margin-top:12px;background:#2a2213;border:1px solid #d97706;color:#fde68a;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.7}
+#br-login .br-link{display:block;width:100%;border:0;background:none;color:#38bdf8;font-weight:700;padding:10px 0;cursor:pointer}
+#br-login .br-alt{width:100%!important;background:#f7faff!important;color:#111!important;margin-top:8px;font-weight:700;border-radius:12px!important;padding:11px!important}
 body:has(#br-sheet) #act-owner-contact-root{display:none!important}
+
+/* نافذة صغيرة للاسكان */
+#br-sheet.br-small{inset:auto!important;top:50%!important;left:50%!important;transform:translate(-50%,-50%);width:min(360px,94vw);max-height:86vh;border-radius:20px;overflow:hidden;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
+#br-sheet.br-small .br-body{overflow:auto}
+body .pp-scan{inset:auto!important;top:50%!important;left:50%!important;transform:translate(-50%,-50%);width:min(320px,92vw)!important;height:380px!important;border-radius:20px;overflow:hidden;z-index:2147481500!important;box-shadow:0 0 0 100vmax rgba(0,0,0,.65)}
+body .pp-scan video{width:100%;height:100%;object-fit:cover}
+body .pp-scan .pp-scan-frame{width:200px!important;height:130px!important}

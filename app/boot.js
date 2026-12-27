@@ -19,14 +19,31 @@
   } catch (e) { db = null; console.error('ACT storage', e); }
 
   /* الفروع: كل فرع بمفاتيح تخزين لوحدها. الحساب والإعدادات والصلاحيات مشتركة */
-  const GLOBAL = /account_profile|syncQueue|_branches_|shop_profile|_access_|sectionLocks|_theme|_language|authMode|workspace/;
+  const GLOBAL = /_syncQueue_|_branches_|_account_profile_|_access_|_theme$|_language$|authMode|workspace|act_layout|act_branch|act_login_guard|act_sub_seen|act_img_up|act_pending_shop|act_manager_installation|act_warning_seen|actFix|actGate|actKnown/;
   let branch = ''; try { branch = raw.getItem('act_branch') || ''; } catch (_) {}
-  const scoped = k => /^act(PhoneManager|Manager)_/.test(k) && !GLOBAL.test(k);
+  const scoped = k => /^act/i.test(k) && !GLOBAL.test(k);
   const phys = k => (branch && scoped(k) && k.indexOf('@br_') < 0 ? k + '@br_' + branch : k);
   window.actBranch = () => branch;
   window.actPhys = k => phys(String(k));
   window.actBranchGet = (k, id) => { const full = id && scoped(k) ? k + '@br_' + id : k; const v = db ? data.get(full) : raw.getItem(full); return v == null ? null : v; };
-  window.actSetBranch = id => { raw.setItem('act_branch', id); setTimeout(() => location.reload(), 350); };
+  window.actSetBranch = (id, name) => { raw.setItem('act_branch', id); try { sessionStorage.setItem('act_switching', name || 'الفرع'); } catch (_) {} cover(name || 'الفرع'); setTimeout(() => location.reload(), 250); };
+  function cover(name) {
+    if (document.getElementById('br-cover')) return;
+    const c = document.createElement('div'); c.id = 'br-cover'; c.dir = 'rtl';
+    c.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:' + (raw.getItem('actPhoneManager_theme') === 'light' ? '#eef4fd;color:#0f3a75' : '#0f1115;color:#fff') + ';display:flex;align-items:center;justify-content:center;font:700 18px sans-serif';
+    c.textContent = '🏬 ' + name + '…';
+    document.documentElement.appendChild(c);
+  }
+  try {
+    const sw = sessionStorage.getItem('act_switching');
+    if (sw) {
+      sessionStorage.removeItem('act_switching'); cover(sw);
+      const t0 = Date.now(), timer = setInterval(() => {
+        const main = document.getElementById('main-page'), ready = main && main.style.display === 'block' && document.getElementById('br-home');
+        if (ready || Date.now() - t0 > 9000) { clearInterval(timer); const c = document.getElementById('br-cover'); if (c) c.remove(); }
+      }, 100);
+    }
+  } catch (_) {}
 
   if (db) {
     const channel = 'BroadcastChannel' in window ? new BroadcastChannel(DB) : null;
@@ -42,7 +59,7 @@
     const names = () => Array.from(data.keys()).filter(k => k !== '__migrated' && (branch ? k.indexOf('@br_') < 0 ? !scoped(k) : k.endsWith('@br_' + branch) : k.indexOf('@br_') < 0)).map(k => k.split('@br_')[0]);
     const api = {
       getItem: k => (data.has(phys(String(k))) ? data.get(phys(String(k))) : null),
-      setItem: (k, v) => { k = String(k); v = String(v); if (window.actBeforeSave) v = window.actBeforeSave(k, v); k = phys(k); data.set(k, v); save(k, v); },
+      setItem: (k, v) => { k = String(k); v = String(v); if (window.actBeforeSave) v = window.actBeforeSave(k, v); const logical = k; k = phys(k); const same = data.get(k) === v; data.set(k, v); save(k, v); if (!same && window.actAfterSave) window.actAfterSave(logical); },
       removeItem: k => { k = phys(String(k)); data.delete(k); save(k, undefined); },
       clear: () => names().forEach(api.removeItem),
       key: i => names()[i] || null
