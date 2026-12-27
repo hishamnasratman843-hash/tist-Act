@@ -39,3 +39,11 @@ body:has(#br-sheet) #act-owner-contact-root{display:none!important}
 body .pp-scan{inset:auto!important;top:50%!important;left:50%!important;transform:translate(-50%,-50%);width:min(320px,92vw)!important;height:380px!important;border-radius:20px;overflow:hidden;z-index:2147481500!important;box-shadow:0 0 0 100vmax rgba(0,0,0,.65)}
 body .pp-scan video{width:100%;height:100%;object-fit:cover}
 body .pp-scan .pp-scan-frame{width:200px!important;height:130px!important}
+
+.br-card{position:relative}#br-login .br-theme,#br-login .br-lang{position:absolute;top:12px;border:1px solid #8886;background:none;border-radius:10px;padding:4px 9px;font-size:12px;color:inherit;cursor:pointer}#br-login .br-theme{left:12px}#br-login .br-lang{right:12px}
+html[data-theme="light"] #login-page.br-skin,html[data-theme="light"] #login-page.br-skin .act-workshop-bg{background:#e8f0fc!important}
+html[data-theme="light"] #login-page.br-skin .act-workshop-bg *{opacity:.14!important}
+html[data-theme="light"] #br-login{color:#102a4c}html[data-theme="light"] .br-card{background:#fff;border-color:#dbe6f6;box-shadow:0 20px 50px #1e40af22}
+html[data-theme="light"] #br-login .act-login-title,html[data-theme="light"] #br-login .act-login-slogan,html[data-theme="light"] #br-login label{color:#102a4c!important}html[data-theme="light"] #br-login .act-login-subtitle{color:#5b7299!important}
+html[data-theme="light"] #br-login .br-tabs{background:#eef4fd;border-color:#d5e2f4}html[data-theme="light"] #br-login .br-in{background:#f7faff;border-color:#c9d8ec}html[data-theme="light"] #br-login .br-in input,html[data-theme="light"] #br-login .br-in select,html[data-theme="light"] #br-login .br-in button{color:#102a4c}
+html[data-theme="light"] #login-page.br-skin .act-login-footer,html[data-theme="light"] #login-page.br-skin .act-login-footer *,html[data-theme="light"] #login-page.br-skin .act-prelogin-support-link{background:#fff!important;color:#102a4c!important}

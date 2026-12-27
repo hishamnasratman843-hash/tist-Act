@@ -1,7 +1,7 @@
 /* تبديل مكان الأيقونات: الشكل القديم / الجديد */
 (function () {
   'use strict';
-  const VERSION = 'إصدار 81', KEY = 'act_layout', root = document.documentElement, $ = id => document.getElementById(id);
+  const VERSION = 'إصدار 83', KEY = 'act_layout', root = document.documentElement, $ = id => document.getElementById(id);
   const P = {
     home: 'M3 11l9-8 9 8M5 10v10h14V10', cart: 'M3 4h2l2.5 12h11L21 7H6M9 20h.01M17 20h.01', phone: 'M7 2h10v20H7zM11 18h2',
     wrench: 'M15 4a5 5 0 00-5 6.5L3 17.5 6.5 21l7-7A5 5 0 0020 9l-3 3-4-1-1-4z', menu: 'M4 6h16M4 12h16M4 18h16', box: 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',
@@ -59,11 +59,6 @@
 
   /* كارت الحساب: الصورة والاسم والصفة والحالة */
   function userCard() {
-    const br = window.actBranches, head = document.querySelector('#al-side .al-head');
-    if (br && head) {
-      const p = br.profile(), sig = [p.name, p.photo, br.branchName()].join('|');
-      if (head.dataset.sig !== sig) { head.dataset.sig = sig; head.innerHTML = (p.photo ? '<img class="br-mini" alt="">' : '<b>ACT</b>') + '<span><strong></strong><br><small></small></span>'; head.querySelector('strong').textContent = p.name || 'ACT Manager'; head.querySelector('small').textContent = br.branchName() + ' · ' + VERSION; const im = head.querySelector('img'); if (im) { im.dataset.ref = p.photo; try { window.actHydrateImages(head); } catch (_) {} } }
-    }
     let ses = null; try { ses = window.actAccess && window.actAccess.session(); } catch (_) {}
     const staff = !!ses && ses.type === 'staff';
     const nameEl = $('top-profile-name'), img = $('top-profile-photo');
@@ -113,7 +108,7 @@
   const shown = id => { const e = $(id); return !!e && !e.hidden && getComputedStyle(e).display !== 'none'; };
   function apply() {
     if (!document.body) return;
-    build(); settingsCard(); moreCard(); userCard(); locks();
+    build(); settingsCard(); moreCard(); userCard(); locks(); appIcons(); ownerBrand();
     const inside = shown('main-page') && !shown('login-page') && !shown('act-subscription-screen');
     root.classList.toggle('al-new', inside && get() === 'new');
     paintChoice();
@@ -121,9 +116,44 @@
   /* زرار الثلاث شرط على التليفون بيفتح القائمة الجديدة */
   const drawer = on => root.classList.toggle('al-drawer', on);
   document.addEventListener('click', e => {
-    if (e.target.closest && e.target.closest('#mobile-nav-menu-toggle')) { e.preventDefault(); e.stopImmediatePropagation(); build(); locks(); userCard(); drawer(!root.classList.contains('al-drawer')); return; }
+    if (e.target.closest && e.target.closest('#mobile-nav-menu-toggle')) { e.preventDefault(); e.stopImmediatePropagation(); build(); locks(); userCard(); appIcons(); ownerBrand(); drawer(!root.classList.contains('al-drawer')); return; }
     if (root.classList.contains('al-drawer') && (e.target.id === 'al-shade' || e.target.closest('#al-side [data-al]'))) drawer(false);
   }, true);
+  /* أيقونات البرنامج الملونة بدل الأيقونات الخطية */
+  const G = { o: '#ea580c,#fbbf24', b: '#2563eb,#38bdf8', g: '#059669,#34d399', p: '#7c3aed,#c084fc', s: '#475569,#94a3b8' };
+  const OWN = { '#nav-home': ['🏠', G.b], '#nav-sales': ['🛒', G.o], '#nav-devices': ['📱', G.p], '#nav-account': ['👤', G.s], '#nav-more': ['☰', G.s], '!scan': ['📷', G.g], '!sellers': ['📅', G.p] };
+  function appIcons() {
+    document.querySelectorAll('#al-side .al-scroll button[data-al], #al-bottom button[data-al]').forEach(b => {
+      if (b.querySelector('.al-ic')) return;
+      const k = b.dataset.al; let icon = OWN[k], emoji, bg;
+      if (icon) { emoji = icon[0]; bg = 'linear-gradient(135deg,' + icon[1] + ')'; }
+      else { const tile = target(k), i = tile && tile.querySelector('i'); if (!i) return; emoji = i.textContent; bg = i.style.background; }
+      const n = document.createElement('i'); n.className = 'al-ic'; n.textContent = emoji; n.style.background = bg;
+      const old = b.querySelector('svg'); if (old) old.replaceWith(n);
+    });
+  }
+  /* اسم وصورة صاحب المحل مكان اسم البرنامج */
+  function ownerBrand() {
+    const br = window.actBranches; if (!br) return;
+    const p = br.profile(), name = p.name || '';
+    const head = document.querySelector('#al-side .al-head');
+    const sig = [name, p.photo, p.owner, br.branchName()].join('|');
+    if (head && head.dataset.sig !== sig) {
+      head.dataset.sig = sig;
+      head.innerHTML = (p.photo ? '<img class="br-mini" alt="">' : '<b>🏪</b>') + '<span><strong></strong><br><small></small></span>';
+      head.querySelector('strong').textContent = name || 'اسم محلك';
+      head.querySelector('small').textContent = name ? [br.branchName(), p.owner].filter(Boolean).join(' • ') : 'دوس هنا وضيف الاسم والصورة';
+      const im = head.querySelector('img'); if (im) { im.dataset.ref = p.photo; try { window.actHydrateImages(head); } catch (_) {} }
+      head.style.cursor = 'pointer'; head.onclick = () => { drawer(false); br.editShop(); };
+    }
+    if (!name) return;
+    document.querySelectorAll('.header-content h1, #act-nav-brand strong').forEach(e => { if (e.textContent.trim() !== name) e.textContent = name; });
+    document.querySelectorAll('.header-icon, .act-nav-brand-icon').forEach(e => {
+      if (e.dataset.ref === (p.photo || '') || !p.photo) return; e.dataset.ref = p.photo;
+      const im = document.createElement('img'); im.dataset.ref = p.photo; im.alt = ''; im.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit';
+      e.replaceChildren(im); try { window.actHydrateImages(e); } catch (_) {}
+    });
+  }
   function start() {
     if (!$('al-shade')) { const sh = document.createElement('div'); sh.id = 'al-shade'; document.body.appendChild(sh); }
     /* رقم الإصدار على شاشة الدخول علشان تتأكد إن النسخة الجديدة هي اللي شغالة */

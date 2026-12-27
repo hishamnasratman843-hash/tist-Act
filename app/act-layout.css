@@ -103,8 +103,11 @@ html.al-new #home-section .dashboard-sections-heading,html.al-new #home-section 
  html.al-drawer #al-side .al-head strong{font-size:20px}
  html.al-drawer #al-side .al-user,html.al-drawer #al-side summary{display:none!important}
  html.al-drawer #al-side .al-scroll button{padding:6px 8px;font-weight:700}
- html.al-drawer #al-side .al-scroll svg{width:40px;height:40px;padding:10px;box-sizing:border-box;border-radius:12px;background:var(--al-on);color:var(--al-ont)}
  html.al-drawer #al-side .al-scroll button.on{background:#0b55c4;color:#fff}
  html.al-drawer #act-owner-contact-root{display:none!important}
 }
 @keyframes al-in{from{transform:translateX(100%)}to{transform:none}}
+
+#al-side .al-ic,#al-bottom .al-ic{display:flex;align-items:center;justify-content:center;flex:none;font-style:normal;border-radius:12px;width:36px;height:36px;font-size:18px;color:#fff;box-shadow:0 4px 10px #0003}
+#al-bottom .al-ic{width:30px;height:30px;font-size:15px;border-radius:10px}
+html.al-drawer #al-side .al-ic{width:42px;height:42px;font-size:20px}

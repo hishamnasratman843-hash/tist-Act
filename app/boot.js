@@ -19,11 +19,14 @@
   } catch (e) { db = null; console.error('ACT storage', e); }
 
   /* الفروع: كل فرع بمفاتيح تخزين لوحدها. الحساب والإعدادات والصلاحيات مشتركة */
-  const GLOBAL = /_syncQueue_|_branches_|_account_profile_|_access_|_theme$|_language$|authMode|workspace|act_layout|act_branch|act_login_guard|act_sub_seen|act_img_up|act_pending_shop|act_manager_installation|act_warning_seen|actFix|actGate|actKnown/;
+  const GLOBAL = /_syncQueue_|_branches_|_account_profile_|_access_|_branchlog_|_theme$|_language$|authMode|workspace|act_layout|act_branch|act_login_guard|act_sub_seen|act_img_up|act_pending_shop|act_manager_installation|act_warning_seen|actFix|actGate|actKnown/;
   let branch = ''; try { branch = raw.getItem('act_branch') || ''; } catch (_) {}
   const scoped = k => /^act/i.test(k) && !GLOBAL.test(k);
   const phys = k => (branch && scoped(k) && k.indexOf('@br_') < 0 ? k + '@br_' + branch : k);
   window.actBranch = () => branch;
+  /* للمزامنة: نقرأ ونكتب المفتاح السحابي زي ما هو، من غير ما يتحول للفرع المفتوح */
+  window.actRawGet = k => { const v = db ? data.get(k) : raw.getItem(k); return v == null ? null : v; };
+  window.actRawSet = (k, v) => raw.setItem(k, v);
   window.actPhys = k => phys(String(k));
   window.actBranchGet = (k, id) => { const full = id && scoped(k) ? k + '@br_' + id : k; const v = db ? data.get(full) : raw.getItem(full); return v == null ? null : v; };
   window.actSetBranch = (id, name) => { raw.setItem('act_branch', id); try { sessionStorage.setItem('act_switching', name || 'الفرع'); } catch (_) {} cover(name || 'الفرع'); setTimeout(() => location.reload(), 250); };
@@ -37,10 +40,10 @@
   try {
     const sw = sessionStorage.getItem('act_switching');
     if (sw) {
-      sessionStorage.removeItem('act_switching'); cover(sw);
+      sessionStorage.removeItem('act_switching'); window.actSwitched = true; cover(sw);
       const t0 = Date.now(), timer = setInterval(() => {
-        const main = document.getElementById('main-page'), ready = main && main.style.display === 'block' && document.getElementById('br-home');
-        if (ready || Date.now() - t0 > 9000) { clearInterval(timer); const c = document.getElementById('br-cover'); if (c) c.remove(); }
+        const main = document.getElementById('main-page'), ready = main && main.style.display === 'block';
+        if (ready || Date.now() - t0 > 30000) { clearInterval(timer); const c = document.getElementById('br-cover'); if (c) c.remove(); }
       }, 100);
     }
   } catch (_) {}
@@ -57,6 +60,7 @@
     };
     if (channel) channel.onmessage = e => { const [k, v] = e.data; if (v === undefined) data.delete(k); else data.set(k, v); };
     const names = () => Array.from(data.keys()).filter(k => k !== '__migrated' && (branch ? k.indexOf('@br_') < 0 ? !scoped(k) : k.endsWith('@br_' + branch) : k.indexOf('@br_') < 0)).map(k => k.split('@br_')[0]);
+    window.actRawSet = (k, v) => { data.set(k, String(v)); save(k, String(v)); };
     const api = {
       getItem: k => (data.has(phys(String(k))) ? data.get(phys(String(k))) : null),
       setItem: (k, v) => { k = String(k); v = String(v); if (window.actBeforeSave) v = window.actBeforeSave(k, v); const logical = k; k = phys(k); const same = data.get(k) === v; data.set(k, v); save(k, v); if (!same && window.actAfterSave) window.actAfterSave(logical); },

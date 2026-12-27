@@ -55,7 +55,19 @@
     const sales = get('sales').filter(s => dayOf(s) === today());
     return { n: sales.length, total: sales.reduce((t, s) => t + num(s.total), 0), low: get('accessories').filter(a => num(a.quantity) <= num(a.minimum == null ? (a.minQuantity == null ? 3 : a.minQuantity) : a.minimum)).length };
   }
-  function switchTo(id) { if (!boss()) return alert('التنقل بين الفروع للمدير بس 🔒'); if (id === current()) return; window.actSetBranch(id, (branches().find(b => b.id === id) || {}).name); }
+  const mayMove = () => boss() || can('branches');
+  function switchTo(id) {
+    if (!mayMove()) return alert('التنقل بين الفروع لصاحب المحل بس 🔒'); if (id === current()) return;
+    const to = (branches().find(b => b.id === id) || {}).name;
+    if (!boss()) { const log = rd(key('branchlog'), []); log.push({ at: Date.now(), name: seller(), from: current(), fromName: branchName(), to: id, toName: to }); wr(key('branchlog'), log.slice(-200)); }
+    window.actSetBranch(id, to);
+  }
+  function clearBranch() {
+    if (!boss() || !current()) return;
+    if (!confirm('هتمسح كل بيانات «' + branchName() + '» وتبدأه فاضي. متأكد؟')) return;
+    Object.keys(localStorage).filter(k => /^actPhoneManager_/.test(k) && !/_(branches|account_profile|access|branchlog|syncQueue)_|_theme$|_language$|authMode/.test(k)).forEach(k => wr(k, /profile|_plus_/.test(k) ? {} : []));
+    setTimeout(() => window.actSetBranch(current(), branchName()), 1200);
+  }
   function addBranch() {
     if (!boss()) return alert('إضافة الفروع للمدير بس 🔒');
     sheet('➕ فرع جديد', field('br-name', 'اسم الفرع') + field('br-addr', 'العنوان والتليفون') + '<p class="br-m">الفرع بيبدأ فاضي: مخزن وفلوس وعمال ومبيعات لوحده.</p><button type="button" class="br-main" data-br-save>فتح الفرع</button>', t => {
@@ -75,11 +87,11 @@
     const home = $('home-section'); if (!home) return;
     let box = $('br-home');
     if (!box) { box = document.createElement('div'); box.id = 'br-home'; box.dir = 'rtl'; home.prepend(box); force = true;
-      box.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if (t.dataset.brGo != null) switchTo(t.dataset.brGo); else if (t.dataset.brAct === 'add') addBranch(); else if (t.dataset.brAct === 'shop') editShop(); else if (t.dataset.brAct === 'scan') quickScan(); else if (t.dataset.brAct === 'sellers') sellers(); }); }
+      box.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if (t.dataset.brGo != null) switchTo(t.dataset.brGo); else if (t.dataset.brAct === 'add') addBranch(); else if (t.dataset.brAct === 'clear') clearBranch(); else if (t.dataset.brAct === 'shop') editShop(); else if (t.dataset.brAct === 'scan') quickScan(); else if (t.dataset.brAct === 'sellers') sellers(); }); }
     const list = branches(), p = profile(), rows = list.map(b => Object.assign({ b }, stats(b.id)));
-    const s = JSON.stringify([rows, p, current(), boss()]); if (!force && s === sig) return; sig = s;
+    const s = JSON.stringify([rows, p, current(), boss(), mayMove(), window.actAccess && window.actAccess.configured()]); if (!force && s === sig) return; sig = s;
     box.innerHTML = '<div class="br-head">' + photoTag(p.photo, 'br-mini') + '<div><b>' + esc(p.name || branchName()) + '</b><small>' + esc(branchName()) + '</small></div>' + (boss() ? '<button type="button" data-br-act="shop">⚙ بيانات المحل</button>' : '') + '</div>' +
-      (boss() ? '<div class="br-title">🏬 الفروع <small>' + list.length + '</small></div>' + rows.map(r => '<button type="button" class="br-row' + (r.b.id === current() ? ' on' : '') + '" data-br-go="' + esc(r.b.id) + '"><span><b>' + esc(r.b.name) + '</b><small>' + r.n + ' فاتورة النهارده • ' + r.low + ' صنف ناقص</small></span><span><b>' + fmt(r.total) + ' ج</b><small>' + (r.b.id === current() ? 'الفرع الحالي' : 'دخول ‹') + '</small></span></button>').join('') + '<button type="button" class="br-add" data-br-act="add">➕ إضافة فرع</button>' : '') +
+      (mayMove() ? '<div class="br-title">🏬 الفروع <small>' + list.length + '</small></div>' + rows.map(r => '<button type="button" class="br-row' + (r.b.id === current() ? ' on' : '') + '" data-br-go="' + esc(r.b.id) + '"><span><b>' + esc(r.b.name) + '</b><small>' + r.n + ' فاتورة النهارده • ' + r.low + ' صنف ناقص</small></span><span><b>' + fmt(r.total) + ' ج</b><small>' + (r.b.id === current() ? 'الفرع الحالي' : 'دخول ‹') + '</small></span></button>').join('') + (boss() ? '<button type="button" class="br-add" data-br-act="add">➕ إضافة فرع</button>' + (current() ? '<button type="button" class="br-add" data-br-act="clear">🧹 فضّي بيانات الفرع ده</button>' : '') + (window.actAccess && !window.actAccess.configured() ? '<div class="br-warn">اعمل كلمة سر للمدير من «الموظفين والصلاحيات» علشان الموظفين ما يشوفوش الفروع.</div>' : '') : '') : '') +
       '<div class="br-two"><button type="button" data-br-act="scan">📷 اسكان إكسسوار</button><button type="button" data-br-act="sellers">📅 سجل البائعين</button></div>';
     hydrate(box);
   }
@@ -176,9 +188,10 @@
   const norm = n => String(n).trim().toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[\s\/.#$\[\]]+/g, '-');
   function buildLogin() {
     const page = $('login-page'); if (!page || $('br-login')) return;
+    document.documentElement.dataset.theme = localStorage.getItem('actPhoneManager_theme') === 'light' ? 'light' : 'dark';
     const box = document.createElement('div'); box.id = 'br-login'; box.dir = 'rtl';
     const f = (id, l, type, ph, opt) => '<label for="' + id + '">' + l + '<em class="' + (opt ? 'o' : '') + '">' + (opt ? 'اختياري' : 'إجباري') + '</em></label><div class="br-in"><input id="' + id + '" type="' + type + '" placeholder="' + ph + '">' + (type === 'password' ? '<button type="button" data-br-eye="' + id + '">👁</button>' : '') + '</div>';
-    box.innerHTML = '<div class="br-card act-login-card-new"><div class="act-login-logo"><span>ACT</span><i></i></div><div class="act-login-title">ACT <span>Manager</span></div><div class="act-login-subtitle">COMPLETE SHOP MANAGEMENT SYSTEM</div><div class="act-login-slogan">إدارة أسهل .. نجاح أكبر</div><div id="br-msg" role="alert" hidden></div><div class="br-tabs"><button type="button" class="on" data-br-tab="in">تسجيل الدخول</button><button type="button" data-br-tab="up">إنشاء حساب جديد</button></div>' +
+    box.innerHTML = '<div class="br-card act-login-card-new"><div class="act-login-logo"><span>ACT</span><i></i></div><div class="act-login-title">ACT <span>Manager</span></div><div class="act-login-subtitle">COMPLETE SHOP MANAGEMENT SYSTEM</div><div class="act-login-slogan">إدارة أسهل .. نجاح أكبر</div><button type="button" class="br-theme" data-br-theme>🌓</button><button type="button" class="br-lang" data-br-lang>EN / ع</button><div id="br-msg" role="alert" hidden></div><div class="br-tabs"><button type="button" class="on" data-br-tab="in">تسجيل الدخول</button><button type="button" data-br-tab="up">إنشاء حساب جديد</button></div>' +
       '<div data-br-pane="in">' + f('br-email', 'البريد الإلكتروني', 'email', 'name@example.com') + f('br-pass', 'كلمة المرور', 'password', '••••••••') + '<button type="button" class="br-link" data-br-proxy="reset-password-button">نسيت كلمة المرور؟</button><button type="button" class="br-main" data-br-login>تسجيل الدخول</button><button type="button" class="br-alt" data-br-proxy="google-login-button">الدخول بحساب Google</button><button type="button" class="br-link" data-br-proxy="act-prelogin-support-link">💬 محتاج مساعدة؟ كلم الدعم</button></div>' +
       '<div data-br-pane="up" hidden>' + f('br-own', 'اسم صاحب الحساب', 'text', 'مثال: أحمد محمد') + f('br-sn', 'اسم المحل', 'text', 'مثال: معرض النور') + '<div class="br-warn" id="br-dup" hidden>⚠ يوجد محل مسجل بنفس الاسم، تقدر تكمل عادي.</div><label>صورة المحل<em class="o">اختياري</em></label><label class="br-up"><span id="br-upt">📷 صوّر المحل أو اختار صورة</span><input type="file" accept="image/*" id="br-file" hidden></label><label for="br-field">مجال النشاط<em>إجباري</em></label><div class="br-in"><select id="br-field"><option value="">اختر مجال تجارتك…</option><option>موبايلات وصيانة</option><option>إكسسوارات</option><option>قطع غيار</option><option>مركز تدريب</option><option>أخرى</option></select></div>' +
       f('br-ph', 'رقم الموبايل', 'tel', '01XXXXXXXXX') + f('br-em2', 'البريد الإلكتروني', 'email', 'name@example.com') + f('br-ad', 'العنوان', 'text', 'المحافظة، المدينة، الشارع') + f('br-p1', 'كلمة المرور', 'password', '8 خانات على الأقل') + f('br-p2', 'تأكيد كلمة المرور', 'password', '••••••••') + '<button type="button" class="br-main" data-br-signup>إنشاء الحساب</button></div></div>';
@@ -195,6 +208,8 @@
     const fill = (email, pass) => { $('login-email').value = email; $('login-password').value = pass; };
     box.addEventListener('click', e => {
       const t = e.target.closest('button'); if (!t) return;
+      if (t.hasAttribute('data-br-theme')) { const n = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; localStorage.setItem('actPhoneManager_theme', n); document.documentElement.dataset.theme = n; return; }
+      if (t.hasAttribute('data-br-lang')) { localStorage.setItem('actPhoneManager_language', localStorage.getItem('actPhoneManager_language') === 'en' ? 'ar' : 'en'); location.reload(); return; }
       if (t.dataset.brTab) return tab(t.dataset.brTab);
       if (t.dataset.brEye) { const i = $(t.dataset.brEye); i.type = i.type === 'password' ? 'text' : 'password'; return; }
       if (t.dataset.brProxy) { if (val('br-email')) $('login-email').value = val('br-email'); const o = $(t.dataset.brProxy); if (o) o.click(); return; }

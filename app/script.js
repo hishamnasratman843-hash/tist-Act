@@ -1667,9 +1667,8 @@ async function openAppForUser(user) {
 
 // مزامنة بيانات الحساب مع السحابة قبل تحميلها
 try {
-
-    await syncUserDataWithCloud(user);
-
+    if (window.actSwitched) syncUserDataWithCloud(user).then(() => window.dispatchEvent(new Event("act-user-data-ready"))).catch(() => {});
+    else await syncUserDataWithCloud(user);
 } catch (error) {
 
     console.error(
@@ -2795,8 +2794,8 @@ function actStartLiveSync(user) {
                 if (!data || !data.key || typeof data.value !== "string" || waiting.has(data.key)) continue;
                 const value = await actUnpackImages(uid, data.value);
                 actLiveSent.set(data.key, value);
-                if (localStorage.getItem(data.key) === value) continue;
-                localStorage.setItem(data.key, value);
+                if (window.actRawGet(data.key) === value) continue;
+                window.actRawSet(data.key, value);
                 repaint();
             }
         }, error => console.warn("ACT live sync stopped", error));
@@ -2898,7 +2897,7 @@ async function syncUserDataWithCloud(user) {
 
             cloudKeys.add(data.key);
 
-            localStorage.setItem(
+            window.actRawSet(
                 data.key,
                 await actUnpackImages(uid, data.value)
             );
@@ -2912,7 +2911,7 @@ async function syncUserDataWithCloud(user) {
                 continue;
             }
 
-            const value = localStorage.getItem(key);
+            const value = window.actRawGet(key);
 
             if (value === null) {
                 continue;
@@ -2935,7 +2934,7 @@ async function syncUserDataWithCloud(user) {
         // رفع صور الأجهزة القديمة اللي كانت على الجهاز ده بس (في الخلفية)
         (async () => {
             for (const key of localKeys) {
-                try { if (/idb:/.test(localStorage.getItem(key) || "")) await actPackImages(uid, localStorage.getItem(key)); }
+                try { if (/idb:/.test(window.actRawGet(key) || "")) await actPackImages(uid, window.actRawGet(key)); }
                 catch (error) { console.warn("ACT image backup failed", error); }
             }
         })();
