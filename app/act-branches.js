@@ -86,7 +86,7 @@
   function paintHome(force) {
     const home = $('home-section'); if (!home) return;
     let box = $('br-home');
-    if (!box) { box = document.createElement('div'); box.id = 'br-home'; box.dir = 'rtl'; home.prepend(box); force = true;
+    if (!box) { box = document.createElement('div'); box.id = 'br-home'; box.dir = 'rtl'; const hist = home.querySelector('.dashboard-history-section'); if (hist) hist.before(box); else home.appendChild(box); force = true;
       box.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if (t.dataset.brGo != null) switchTo(t.dataset.brGo); else if (t.dataset.brAct === 'add') addBranch(); else if (t.dataset.brAct === 'clear') clearBranch(); else if (t.dataset.brAct === 'shop') editShop(); else if (t.dataset.brAct === 'scan') quickScan(); else if (t.dataset.brAct === 'sellers') sellers(); }); }
     const list = branches(), p = profile(), rows = list.map(b => Object.assign({ b }, stats(b.id)));
     const s = JSON.stringify([rows, p, current(), boss(), mayMove(), window.actAccess && window.actAccess.configured()]); if (!force && s === sig) return; sig = s;
@@ -115,7 +115,7 @@
     const find = q => { q = String(q).trim().toLowerCase(); return store() ? store().read().filter(a => !q || String(a.name).toLowerCase().includes(q) || codeOf(a).toLowerCase().includes(q)) : []; };
     const list = q => find(q).slice(0, 6).map(a => '<button type="button" class="br-row" data-br-item="' + esc(a.id) + '"><span><b>' + esc(a.name) + '</b><small>' + esc(codeOf(a)) + '</small></span><span><b>' + num(a.quantity) + '</b></span></button>').join('') || '<p class="br-m">مفيش منتج.</p>';
     const open = code => { const hit = store().read().find(a => codeOf(a) === code || String(a.code) === code); if (hit) product(hit.id, 'sell'); else alert('مفيش منتج بالكود ده: ' + code); };
-    const camera = () => window.actProScan().then(code => { if (code) open(code); });
+    const camera = () => { document.body.classList.add('br-quick'); return window.actProScan().then(code => { document.body.classList.remove('br-quick'); if (code) open(code); }); };
     const el = sheet('📷 اسكان', '<button type="button" class="br-main" data-br-cam>📷 الكاميرا</button><label class="br-f"><input id="br-q" placeholder="أو اكتب اسم المنتج أو الكود"></label><div id="br-list">' + list('') + '</div>', t => { if (t.dataset.brItem) product(t.dataset.brItem, 'sell'); else if (t.hasAttribute('data-br-cam')) camera(); });
     el.classList.add('br-small');
     el.addEventListener('input', e => { if (e.target.id === 'br-q') $('br-list').innerHTML = list(e.target.value); });

@@ -74,7 +74,7 @@ button,a,[role="button"]{touch-action:manipulation}
 #act-who-badge .ax-bt{display:block;line-height:1.35;text-align:right}#act-who-badge small{display:block;font-size:11px;opacity:.75}#act-who-badge em{font-style:normal;color:#22c55e}
 
 /* الشكل الجديد: الأقسام في الشريط الجانبي، فمش بتتكرر في الرئيسية */
-html.al-new #home-section .dashboard-sections-heading,html.al-new #home-section .home-grid,html.al-new #pro-home .ph-qa,html.al-new #pro-home .ph-sec:has(+ .ph-qa){display:none!important}
+
 #al-version{position:fixed;left:10px;bottom:10px;z-index:99999;font-size:12px;padding:4px 10px;border-radius:20px;background:#000a;color:#fff}
 #training-section>.act-module-heading{display:none!important}
 #act-tp .pu-cc small{font-size:10.5px;opacity:.75}
@@ -126,3 +126,6 @@ html.al-new #mobile-nav-menu-toggle{display:none!important}
 #al-pick .al-opts button.on{border-color:#2563eb;background:rgba(37,99,235,.15)}#al-pick small{font-size:11.5px;opacity:.7;line-height:1.6}#al-pick em{font-style:normal;font-size:12px;font-weight:700;color:#3b82f6}
 .al-mini{width:74px;height:120px;border-radius:14px;border:2px solid #64748b;position:relative;display:block;padding:8px;box-sizing:border-box}.al-mini u{display:block;height:14px;margin:6px 0;border-radius:5px;background:#64748b55}
 .al-mini s{position:absolute;left:5px;right:5px;height:12px;border-radius:5px;background:#2563eb}.al-mini.new s{bottom:5px}.al-mini.old s{top:4px}
+/* سجل العمليات ما يخرجش من الشاشة */
+#home-section .dashboard-history-section{box-sizing:border-box;width:100%!important;max-width:100%!important;min-width:0;margin-inline:0!important}
+#home-section .dashboard-history-section *{box-sizing:border-box;min-width:0;max-width:100%}

@@ -1,7 +1,16 @@
 /* الإنجليزي: ترجمة الواجهة الأساسية لما اللغة تكون en */
 (function () {
   'use strict';
-  if (localStorage.getItem('actPhoneManager_language') !== 'en') return;
+  const LANG = 'actPhoneManager_language', now = () => localStorage.getItem(LANG) || 'ar', first = now();
+  let reloading = false;
+  const switched = () => { if (!reloading && now() !== first) { reloading = true; setTimeout(() => location.reload(), 400); } };
+  ['change', 'click'].forEach(ev => document.addEventListener(ev, e => {
+    const t = e.target.closest && e.target.closest('#act-settings-language,#act-save-settings'); if (!t) return;
+    const sel = document.getElementById('act-settings-language'); if (sel && (ev === 'change' || t.id === 'act-save-settings')) localStorage.setItem(LANG, sel.value);
+    switched();
+  }, true));
+  setInterval(switched, 800);
+  if (first !== 'en') return;
   const D = `الرئيسية=Home|الصفحة الرئيسية=Home|المبيعات=Sales|المشتريات=Purchases|المشتريات والموردين=Purchases & suppliers|الأجهزة=Devices|الصيانة=Repairs|المزيد=More|حسابي=My account|الإعدادات=Settings|الإكسسوارات=Accessories|قطع الغيار=Spare parts|العاملين=Employees|التقارير=Reports|العملاء=Customers|
 بيع سريع=Quick sale|اسكان إكسسوار=Scan accessory|اسكان=Scan|سجل البائعين=Sellers log|المقايضة=Trade-in|الأقساط=Installments|مركز التذكيرات=Reminders|الجرد وملصقات الأسعار=Stock & labels|الصيانة والعملاء=Repairs & customers|العملاء والصيانة=Customers & repairs|سجل الصيانة=Repair log|جواز الجهاز=Device passport|فحص الجهاز=Device check|موبايلي مسروق=Stolen phone|الخزنة والمحفظة=Safe & wallet|الورديات=Shifts|إقفال اليوم=Day close|سجل العمليات=Activity log|تقرير الأرباح=Profit report|تقارير المحل=Shop reports|عمّال اليومية=Daily workers|الأهداف والعمولات=Targets & commissions|الموظفين والصلاحيات=Staff & permissions|مركز التدريب=Training center|المساعد الذكي=Smart assistant|النسخ الاحتياطي=Backup|فاتح / داكن=Light / Dark|الدعم=Support|تسجيل الخروج=Log out|
 تسجيل الدخول=Log in|إنشاء حساب جديد=Create account|إنشاء الحساب=Create account|البريد الإلكتروني=Email|كلمة المرور=Password|تأكيد كلمة المرور=Confirm password|إجباري=Required|اختياري=Optional|نسيت كلمة المرور؟=Forgot password?|الدخول بحساب Google=Sign in with Google|💬 محتاج مساعدة؟ كلم الدعم=💬 Need help? Contact support|اسم صاحب الحساب=Account owner|اسم المحل=Shop name|صورة المحل=Shop photo|مجال النشاط=Business type|رقم الموبايل=Mobile number|العنوان=Address|📷 صوّر المحل أو اختار صورة=📷 Take or choose a photo|إدارة أسهل .. نجاح أكبر=Easier management, bigger success|

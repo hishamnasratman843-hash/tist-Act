@@ -81,19 +81,19 @@
     let box = $('ds-box');
     if (!box) {
       box = document.createElement('div'); box.id = 'ds-box'; box.dir = 'rtl';
-      home.prepend(box);
-      box.addEventListener('click', e => {
+      const anchor = home.querySelector('.dashboard-main-grid'); if (anchor) anchor.before(box); else home.appendChild(box);
+      const onTap = e => {
         const r = e.target.closest('[data-ds-range]'); if (r) { range = num(r.dataset.dsRange); paint(true); return; }
         const d = e.target.closest('[data-ds-day]'); if (d) return dayDetails(d.dataset.dsDay);
         const a = e.target.closest('[data-ds-go]'); if (!a) return;
         if (a.dataset.dsGo === 'move') { const m = moves().find(x => String(x.at) === a.dataset.at); if (m) { localStorage.setItem(key('branchlog_seen'), String(m.at)); moveDetails(m); paint(true); } }
         else if (window.actBranches) window.actBranches[a.dataset.dsGo]();
-      });
+      };
+      box.addEventListener('click', onTap);
+      const market = document.createElement('div'); market.id = 'ds-market-box'; market.dir = 'rtl'; market.addEventListener('click', onTap);
+      const at = home.querySelector('#act-market-dashboard'); if (at) at.before(market); else box.after(market);
       force = true;
     }
-    /* الترتيب: حالة المحل، المؤشر، سجل الأيام السابقة */
-    if (home.firstElementChild !== box) home.prepend(box);
-    const hist = home.querySelector('.dashboard-history-section'); if (hist && box.nextElementSibling !== hist) box.after(hist);
     const al = alerts(), list = series(range), s = JSON.stringify([al, list.map(x => [x.k, x.v]), boss(), range]);
     if (!force && s === sig) return; sig = s;
     const last = list[list.length - 1], prev = list[list.length - 2], total = list.reduce((t, x) => t + x.v, 0);
@@ -103,6 +103,7 @@
       '<div class="ds-ticker"><div><small>مبيعات النهارده</small><strong>' + fmt(last.v) + ' <span>ج</span></strong>' + tag(delta(last.v, prev.v)) + '</div><div><small>إجمالي ' + range + ' يوم</small><strong>' + fmt(total) + ' <span>ج</span></strong><b class="eq">' + list.reduce((t, x) => t + x.n, 0) + ' فاتورة</b></div></div>' +
       kpis(list) + '<div class="ds-range">' + [7, 14, 30].map(n => '<button type="button" class="' + (n === range ? 'on' : '') + '" data-ds-range="' + n + '">' + n + ' يوم</button>').join('') + '</div><div class="ds-chart">' + chart(list) + '</div>' +
       '<div class="ds-days">' + list.slice(-7).reverse().map((x, i) => { const p = list[list.length - 2 - i]; return '<button type="button" data-ds-day="' + x.k + '"><span>' + x.d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'numeric' }) + '</span><b>' + fmt(x.v) + ' ج</b>' + tag(delta(x.v, p ? p.v : 0)) + '</button>'; }).join('') + '</div></section>';
+    const market = $('ds-market-box'); if (market) { market.textContent = ''; const m = box.querySelector('.ds-market'); if (m) market.appendChild(m); }
   }
   window.actDashboard = { paint };
   setInterval(() => paint(), 1500);

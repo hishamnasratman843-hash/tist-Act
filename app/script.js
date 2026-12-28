@@ -2214,7 +2214,7 @@ async function showActFirstWelcome(appReady) {
         #act-first-welcome .welcome-features{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin-top:18px;opacity:0;animation:actFadeUp .7s ease 2.45s forwards}
         #act-first-welcome .welcome-features span{padding:7px 12px;border:1px solid rgba(255,255,255,0.066);border-radius:30px;background:rgba(24,24,24,0.72);color:#e4e6eb;font-size:11px}
         #act-first-welcome .welcome-loading{width:min(78vw,340px);height:6px;margin-top:25px;border-radius:10px;background:rgba(255,255,255,0.09);overflow:hidden;opacity:0;animation:actFadeUp .4s ease 2.5s forwards}
-        #act-first-welcome .welcome-loading i{display:block;width:0;height:100%;border-radius:10px;background:linear-gradient(90deg,#007bff,#00e5ff,#fff);box-shadow:0 0 14px rgba(0,0,0,0.55);animation:actLoading 2.3s ease-in-out 2.55s forwards}
+        #act-first-welcome .welcome-loading i{display:block;width:0;height:100%;border-radius:10px;background:linear-gradient(90deg,#007bff,#00e5ff,#fff);box-shadow:0 0 14px rgba(0,0,0,0.55);animation:actLoading 1.7s ease-in-out .45s forwards}
         #act-first-welcome .welcome-wait{margin-top:10px;color:#e4e6eb;font-size:12px;opacity:0;animation:actFadeUp .5s ease 2.55s forwards}
         @keyframes actDeviceDrop{0%{opacity:0;transform:translateY(-180px) rotate(-12deg)}75%{opacity:1;transform:translateY(8px) rotate(3deg)}100%{opacity:1;transform:translateY(0) rotate(0)}}
         @keyframes actLetterAssemble{0%{opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--sr)) scale(.25);filter:blur(12px)}75%{opacity:1;transform:translate(0,0) rotate(0) scale(1.12);filter:blur(0)}100%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}}
@@ -2297,7 +2297,7 @@ async function showActFirstWelcome(appReady) {
       </div>`;
     document.body.appendChild(layer);
     await Promise.all([
-        new Promise(resolve => setTimeout(resolve, 350))
+        new Promise(resolve => setTimeout(resolve, 2200))
     ]);
     layer.style.transition = "opacity .2s ease, transform .2s ease";
     layer.style.opacity = "0";
@@ -2371,7 +2371,7 @@ if (isEmailAccount) {
 
         try {
 
-            await Promise.race([user.reload(), new Promise(function (_, reject) { setTimeout(function () { reject(new Error("reload-timeout")); }, 4000); })]);
+            await Promise.race([user.reload(), new Promise(function (_, reject) { setTimeout(function () { reject(new Error("reload-timeout")); }, user.emailVerified ? 150 : 4000); })]);
 
             user = auth.currentUser;
 
@@ -2414,7 +2414,7 @@ try {
     let gateResult = null;
     if (verifiedBeforeFast) {
         // ACT FIX: جهاز اتحقق منه قبل كده — ندخل علطول لو الشبكة بطيئة، ونكمل التحقق في الخلفية.
-        gateResult = await Promise.race([gatePromise, new Promise(function (resolve) { setTimeout(function () { resolve({ timeout: true }); }, 3500); })]);
+        gateResult = await Promise.race([gatePromise, new Promise(function (resolve) { setTimeout(function () { resolve({ timeout: true }); }, 150); })]);
         if (gateResult && gateResult.timeout) {
             gateResult = null;
             gatePromise.catch(async function (lateError) {
