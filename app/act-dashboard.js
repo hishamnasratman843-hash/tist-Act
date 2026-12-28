@@ -59,6 +59,15 @@
       '<path d="' + line + ' L' + pts[pts.length - 1][0] + ' ' + (H - 20) + ' L' + P + ' ' + (H - 20) + 'Z" fill="url(#dsg)"/><path d="' + line + '" fill="none" stroke="' + col + '" stroke-width="3" stroke-linejoin="round"/>' +
       pts.map((p, i) => { const rise = !i || list[i].v >= list[i - 1].v; return '<g data-ds-day="' + list[i].k + '" style="cursor:pointer"><rect x="' + (p[0] - step / 2) + '" y="0" width="' + step + '" height="' + H + '" fill="transparent"/><path d="' + (rise ? 'M' + p[0] + ' ' + (p[1] - 9) + 'l7 11h-14z' : 'M' + p[0] + ' ' + (p[1] + 9) + 'l7 -11h-14z') + '" fill="' + (rise ? '#22c55e' : '#ef4444') + '"/>' + (i % Math.ceil(list.length / 7) === 0 || i === list.length - 1 ? '<text x="' + p[0] + '" y="' + (H - 5) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity=".6">' + list[i].d.getDate() + '/' + (list[i].d.getMonth() + 1) + '</text>' : '') + '</g>'; }).join('') + '</svg>';
   }
+  function kpis(list) {
+    const keys = new Set(list.map(x => x.k)), sales = rd(key('sales'), []), inRange = sales.filter(s => keys.has(day(when(s))));
+    const total = list.reduce((t, x) => t + x.v, 0), best = list.reduce((a, x) => (x.v > a.v ? x : a), list[0]), qty = {};
+    inRange.forEach(s => (s.items || []).forEach(i => { if (i.name) qty[i.name] = (qty[i.name] || 0) + num(i.qty || i.quantity || 1); }));
+    const top = Object.keys(qty).sort((a, b) => qty[b] - qty[a])[0];
+    const debt = sales.reduce((t, s) => t + Math.max(0, num(s.remaining != null ? s.remaining : num(s.total) - num(s.paid != null ? s.paid : s.total))), 0);
+    const cell = (t, v) => '<div><small>' + t + '</small><b>' + esc(v) + '</b></div>';
+    return '<div class="ds-kpi">' + cell('متوسط الفاتورة', fmt(inRange.length ? total / inRange.length : 0) + ' ج') + cell('أفضل يوم', best.v ? best.d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'numeric' }) : '—') + cell('الأكثر مبيعًا', top ? top + ' (' + qty[top] + ')' : '—') + cell('فلوس لسه برا', fmt(debt) + ' ج') + '</div>';
+  }
   function dayDetails(k) {
     const l = rd(key('sales'), []).filter(s => day(when(s)) === k), total = l.reduce((t, s) => t + num(s.total), 0);
     const buy = rd(key('independentPurchases'), []).filter(p => day(when(p)) === k).reduce((t, p) => t + num(p.total != null ? p.total : num(p.price) * num(p.quantity || 1)), 0);
@@ -72,7 +81,7 @@
     let box = $('ds-box');
     if (!box) {
       box = document.createElement('div'); box.id = 'ds-box'; box.dir = 'rtl';
-      const anchor = home.querySelector('.dashboard-main-grid'); if (anchor) anchor.before(box); else home.appendChild(box);
+      home.prepend(box);
       box.addEventListener('click', e => {
         const r = e.target.closest('[data-ds-range]'); if (r) { range = num(r.dataset.dsRange); paint(true); return; }
         const d = e.target.closest('[data-ds-day]'); if (d) return dayDetails(d.dataset.dsDay);
@@ -82,6 +91,9 @@
       });
       force = true;
     }
+    /* الترتيب: حالة المحل، المؤشر، سجل الأيام السابقة */
+    if (home.firstElementChild !== box) home.prepend(box);
+    const hist = home.querySelector('.dashboard-history-section'); if (hist && box.nextElementSibling !== hist) box.after(hist);
     const al = alerts(), list = series(range), s = JSON.stringify([al, list.map(x => [x.k, x.v]), boss(), range]);
     if (!force && s === sig) return; sig = s;
     const last = list[list.length - 1], prev = list[list.length - 2], total = list.reduce((t, x) => t + x.v, 0);
@@ -89,7 +101,7 @@
       (al.map(a => '<button type="button" class="ds-note ' + a[1] + '" data-ds-go="' + a[4] + '" data-at="' + (a[5] || '') + '"><i>' + a[0] + '</i><span><b>' + esc(a[2]) + '</b><small>' + esc(a[3]) + '</small></span><u>‹</u></button>').join('') || '<div class="ds-ok">مفيش تنبيهات دلوقتي 👌</div>') + '</section>' +
       '<section class="ds-card ds-market"><header><i>📈</i><div><b>مؤشر أداء المحل</b><small>دوس على أي سهم تشوف يومه</small></div></header>' +
       '<div class="ds-ticker"><div><small>مبيعات النهارده</small><strong>' + fmt(last.v) + ' <span>ج</span></strong>' + tag(delta(last.v, prev.v)) + '</div><div><small>إجمالي ' + range + ' يوم</small><strong>' + fmt(total) + ' <span>ج</span></strong><b class="eq">' + list.reduce((t, x) => t + x.n, 0) + ' فاتورة</b></div></div>' +
-      '<div class="ds-range">' + [7, 14, 30].map(n => '<button type="button" class="' + (n === range ? 'on' : '') + '" data-ds-range="' + n + '">' + n + ' يوم</button>').join('') + '</div><div class="ds-chart">' + chart(list) + '</div>' +
+      kpis(list) + '<div class="ds-range">' + [7, 14, 30].map(n => '<button type="button" class="' + (n === range ? 'on' : '') + '" data-ds-range="' + n + '">' + n + ' يوم</button>').join('') + '</div><div class="ds-chart">' + chart(list) + '</div>' +
       '<div class="ds-days">' + list.slice(-7).reverse().map((x, i) => { const p = list[list.length - 2 - i]; return '<button type="button" data-ds-day="' + x.k + '"><span>' + x.d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'numeric' }) + '</span><b>' + fmt(x.v) + ' ج</b>' + tag(delta(x.v, p ? p.v : 0)) + '</button>'; }).join('') + '</div></section>';
   }
   window.actDashboard = { paint };

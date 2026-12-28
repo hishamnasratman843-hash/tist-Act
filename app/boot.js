@@ -19,7 +19,7 @@
   } catch (e) { db = null; console.error('ACT storage', e); }
 
   /* الفروع: كل فرع بمفاتيح تخزين لوحدها. الحساب والإعدادات والصلاحيات مشتركة */
-  const GLOBAL = /_syncQueue_|_branches_|_account_profile_|_access_|_branchlog_|_theme$|_language$|authMode|workspace|act_layout|act_branch|act_login_guard|act_sub_seen|act_img_up|act_pending_shop|act_manager_installation|act_warning_seen|actFix|actGate|actKnown/;
+  const GLOBAL = /_syncQueue_|_branches_|_account_profile_|_access_|_branchlog_|_theme$|_language$|authMode|workspace|act_layout|act_branch|act_guide_seen|act_login_guard|act_sub_seen|act_img_up|act_pending_shop|act_manager_installation|act_warning_seen|actFix|actGate|actKnown/;
   let branch = ''; try { branch = raw.getItem('act_branch') || ''; } catch (_) {}
   const scoped = k => /^act/i.test(k) && !GLOBAL.test(k);
   const phys = k => (branch && scoped(k) && k.indexOf('@br_') < 0 ? k + '@br_' + branch : k);
@@ -34,9 +34,22 @@
     if (document.getElementById('br-cover')) return;
     const c = document.createElement('div'); c.id = 'br-cover'; c.dir = 'rtl';
     c.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:' + (raw.getItem('actPhoneManager_theme') === 'light' ? '#eef4fd;color:#0f3a75' : '#0f1115;color:#fff') + ';display:flex;align-items:center;justify-content:center;font:700 18px sans-serif';
-    c.textContent = '🏬 ' + name + '…';
+    c.textContent = (name === 'ACT Manager' ? '' : '🏬 ') + name + '…';
     document.documentElement.appendChild(c);
   }
+  /* اللي مسجل دخول قبل كده ما يشوفش شاشة الدخول وهو بيفتح */
+  try {
+    if (raw.getItem('act_has_session') === '1' && !sessionStorage.getItem('act_switching')) {
+      const hide = document.createElement('style'); hide.textContent = '#login-page{visibility:hidden!important}'; document.documentElement.appendChild(hide);
+      cover('ACT Manager');
+      const t0 = Date.now(), timer = setInterval(() => {
+        const main = document.getElementById('main-page'), sub = document.getElementById('act-subscription-screen'), splash = document.getElementById('act-first-welcome');
+        const ready = (main && main.style.display === 'block') || (sub && !sub.hidden);
+        if (ready || raw.getItem('act_has_session') !== '1' || Date.now() - t0 > 15000) { clearInterval(timer); hide.remove(); const c = document.getElementById('br-cover'); if (c) c.remove(); }
+        else if (splash) splash.style.zIndex = 2147483647;
+      }, 100);
+    }
+  } catch (_) {}
   try {
     const sw = sessionStorage.getItem('act_switching');
     if (sw) {
@@ -63,8 +76,8 @@
     window.actRawSet = (k, v) => { data.set(k, String(v)); save(k, String(v)); };
     const api = {
       getItem: k => (data.has(phys(String(k))) ? data.get(phys(String(k))) : null),
-      setItem: (k, v) => { k = String(k); v = String(v); if (window.actBeforeSave) v = window.actBeforeSave(k, v); const logical = k; k = phys(k); const same = data.get(k) === v; data.set(k, v); save(k, v); if (!same && window.actAfterSave) window.actAfterSave(logical); },
-      removeItem: k => { k = phys(String(k)); data.delete(k); save(k, undefined); },
+      setItem: (k, v) => { k = String(k); v = String(v); if (window.actBeforeSave) v = window.actBeforeSave(k, v); const logical = k; if (k === 'actKnownSignedIn') raw.setItem('act_has_session', '1'); k = phys(k); const same = data.get(k) === v; data.set(k, v); save(k, v); if (!same && window.actAfterSave) window.actAfterSave(logical); },
+      removeItem: k => { if (String(k) === 'actKnownSignedIn') raw.removeItem('act_has_session'); k = phys(String(k)); data.delete(k); save(k, undefined); },
       clear: () => names().forEach(api.removeItem),
       key: i => names()[i] || null
     };

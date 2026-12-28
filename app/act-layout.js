@@ -1,7 +1,7 @@
 /* تبديل مكان الأيقونات: الشكل القديم / الجديد */
 (function () {
   'use strict';
-  const VERSION = 'إصدار 83', KEY = 'act_layout', root = document.documentElement, $ = id => document.getElementById(id);
+  const VERSION = 'إصدار 86', KEY = 'act_layout', root = document.documentElement, $ = id => document.getElementById(id);
   const P = {
     home: 'M3 11l9-8 9 8M5 10v10h14V10', cart: 'M3 4h2l2.5 12h11L21 7H6M9 20h.01M17 20h.01', phone: 'M7 2h10v20H7zM11 18h2',
     wrench: 'M15 4a5 5 0 00-5 6.5L3 17.5 6.5 21l7-7A5 5 0 0020 9l-3 3-4-1-1-4z', menu: 'M4 6h16M4 12h16M4 18h16', box: 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',
@@ -54,7 +54,6 @@
     else { const n = root.dataset.theme === 'light' ? 'dark' : 'light'; try { localStorage.setItem('actPhoneManager_theme', n); } catch (_) {} root.dataset.theme = n; }
     const s = $('act-settings-theme'); if (s) s.value = root.dataset.theme;
   }
-  function paintChoice() { document.querySelectorAll('[data-al-mode]').forEach(b => b.classList.toggle('on', b.dataset.alMode === get())); }
   function setMode(m) { try { localStorage.setItem(KEY, m); } catch (_) {} apply(); }
 
   /* كارت الحساب: الصورة والاسم والصفة والحالة */
@@ -98,13 +97,25 @@
       else go(k);
     }));
   }
+  function chooser() {
+    const old = $('al-pick'); if (old) old.remove();
+    const el = document.createElement('div'); el.id = 'al-pick'; el.dir = 'rtl';
+    const phone = m => '<i class="al-mini ' + m + '"><u></u><u></u><u></u><s></s></i>';
+    const item = (m, t, d) => '<button type="button" data-al-mode="' + m + '" class="' + (get() === m ? 'on' : '') + '">' + phone(m) + '<b>' + t + '</b><small>' + d + '</small><em>' + (get() === m ? '✓ شغال دلوقتي' : 'اختار') + '</em></button>';
+    el.innerHTML = '<div class="al-sheet"><header><b>شكل الأيقونات</b><button type="button" data-al-x>✕</button></header><p>دوس على الشكل اللي يعجبك، وهيتغير على طول. بياناتك مش بتتأثر، وتقدر ترجع في أي وقت.</p><div class="al-opts">' +
+      item('new', 'الشكل الجديد', 'الأيقونات في شريط تحت على التليفون، وقايمة على الجنب في اللابتوب') + item('old', 'الشكل القديم', 'الأيقونات فوق زي ما البرنامج كان') + '</div></div>';
+    el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-al-x]')) return el.remove(); const b = e.target.closest('[data-al-mode]'); if (b) { setMode(b.dataset.alMode); el.remove(); } });
+    document.body.appendChild(el);
+  }
+  window.actLayoutChooser = chooser;
   function settingsCard() {
     const s = $('settings-section'); if (!s || $('al-card')) return;
     const c = document.createElement('div'); c.id = 'al-card'; c.dir = 'rtl';
-    c.innerHTML = '<h3>تغيير مكان الأيقونات <small>(' + VERSION + ')</small></h3><div><button type="button" data-al-mode="old">الشكل القديم</button><button type="button" data-al-mode="new">الشكل الجديد</button></div>';
-    c.addEventListener('click', e => { const b = e.target.closest('[data-al-mode]'); if (b) setMode(b.dataset.alMode); });
-    s.insertBefore(c, s.children[1] || null); paintChoice();
+    c.innerHTML = '<button type="button" data-al-open><i>🧩</i><span><b>شكل الأيقونات</b><small>الجديد أو القديم</small></span><u>‹</u></button><button type="button" data-al-help><i>🎓</i><span><b>تعليمات البرنامج</b><small>اعرف كل حاجة بتتعمل منين</small></span><u>‹</u></button>';
+    c.addEventListener('click', e => { if (e.target.closest('[data-al-open]')) chooser(); else if (e.target.closest('[data-al-help]') && window.actGuide) window.actGuide(); });
+    s.insertBefore(c, s.children[1] || null);
   }
+  function paintChoice() {}
   const shown = id => { const e = $(id); return !!e && !e.hidden && getComputedStyle(e).display !== 'none'; };
   function apply() {
     if (!document.body) return;

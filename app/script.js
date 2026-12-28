@@ -10,6 +10,7 @@ import {
     getAuth,
     GoogleAuthProvider,
     signInWithPopup,
+    getAdditionalUserInfo,
     signInWithEmailAndPassword,
     createUserWithEmailAndPassword,
     sendEmailVerification,
@@ -1439,10 +1440,24 @@ async function loginWithGoogle() {
 
         await authPersistenceReady;
 
-        await signInWithPopup(
-            auth,
-            provider
-        );
+        const locked = window.actSec && window.actSec.msg("google");
+        if (locked) { alert(locked); throw Object.assign(new Error(locked), { code: "act/locked" }); }
+        try {
+            const googleResult = await signInWithPopup(
+                auth,
+                provider
+            );
+            if (getAdditionalUserInfo(googleResult)?.isNewUser === true) {
+                await googleResult.user.delete().catch(() => {});
+                await signOut(auth).catch(() => {});
+                alert("لا يوجد حساب ليك هنا. اعمل «إنشاء حساب جديد» الأول.");
+                return;
+            }
+            window.actSec && window.actSec.ok("google");
+        } catch (e) {
+            if (window.actSec && !/network|popup-blocked|popup-closed|cancelled|unauthorized-domain|operation-not/.test(String(e && e.code))) window.actSec.fail("google");
+            throw e;
+        }
 
     } catch (error) {
 
@@ -1667,7 +1682,7 @@ async function openAppForUser(user) {
 
 // مزامنة بيانات الحساب مع السحابة قبل تحميلها
 try {
-    if (window.actSwitched) syncUserDataWithCloud(user).then(() => window.dispatchEvent(new Event("act-user-data-ready"))).catch(() => {});
+    if (window.actSwitched || localStorage.getItem("actKnownSignedIn")) syncUserDataWithCloud(user).then(() => window.dispatchEvent(new Event("act-user-data-ready"))).catch(() => {});
     else await syncUserDataWithCloud(user);
 } catch (error) {
 
@@ -2282,8 +2297,7 @@ async function showActFirstWelcome(appReady) {
       </div>`;
     document.body.appendChild(layer);
     await Promise.all([
-        new Promise(resolve => setTimeout(resolve, 900)),
-        Promise.resolve(appReady)
+        new Promise(resolve => setTimeout(resolve, 350))
     ]);
     layer.style.transition = "opacity .2s ease, transform .2s ease";
     layer.style.opacity = "0";
