@@ -2214,7 +2214,7 @@ async function showActFirstWelcome(appReady) {
         #act-first-welcome .welcome-features{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin-top:18px;opacity:0;animation:actFadeUp .7s ease 2.45s forwards}
         #act-first-welcome .welcome-features span{padding:7px 12px;border:1px solid rgba(255,255,255,0.066);border-radius:30px;background:rgba(24,24,24,0.72);color:#e4e6eb;font-size:11px}
         #act-first-welcome .welcome-loading{width:min(78vw,340px);height:6px;margin-top:25px;border-radius:10px;background:rgba(255,255,255,0.09);overflow:hidden;opacity:0;animation:actFadeUp .4s ease 2.5s forwards}
-        #act-first-welcome .welcome-loading i{display:block;width:0;height:100%;border-radius:10px;background:linear-gradient(90deg,#007bff,#00e5ff,#fff);box-shadow:0 0 14px rgba(0,0,0,0.55);animation:actLoading 1.7s ease-in-out .45s forwards}
+        #act-first-welcome .welcome-loading i{display:block;width:0;height:100%;border-radius:10px;background:linear-gradient(90deg,#007bff,#00e5ff,#fff);box-shadow:0 0 14px rgba(0,0,0,0.55);animation:actLoading 2.3s ease-in-out 2.55s forwards}
         #act-first-welcome .welcome-wait{margin-top:10px;color:#e4e6eb;font-size:12px;opacity:0;animation:actFadeUp .5s ease 2.55s forwards}
         @keyframes actDeviceDrop{0%{opacity:0;transform:translateY(-180px) rotate(-12deg)}75%{opacity:1;transform:translateY(8px) rotate(3deg)}100%{opacity:1;transform:translateY(0) rotate(0)}}
         @keyframes actLetterAssemble{0%{opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--sr)) scale(.25);filter:blur(12px)}75%{opacity:1;transform:translate(0,0) rotate(0) scale(1.12);filter:blur(0)}100%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}}
@@ -2297,12 +2297,13 @@ async function showActFirstWelcome(appReady) {
       </div>`;
     document.body.appendChild(layer);
     await Promise.all([
-        new Promise(resolve => setTimeout(resolve, 2200))
+        new Promise(resolve => setTimeout(resolve, 5200)),
+        Promise.resolve(appReady)
     ]);
-    layer.style.transition = "opacity .2s ease, transform .2s ease";
+    layer.style.transition = "opacity .55s ease, transform .55s ease";
     layer.style.opacity = "0";
     layer.style.transform = "scale(1.025)";
-    await new Promise(resolve => setTimeout(resolve, 200));
+    await new Promise(resolve => setTimeout(resolve, 580));
     layer.remove();
 }
 
@@ -25758,7 +25759,7 @@ document.getElementById("manual-day-close-button")?.addEventListener("click", fu
   window.actAccessorySetGroup = function (g) { if (!GROUPS[g]) return; S.group = g; S.view = ''; S.q = ''; S.home = ''; S.form = false; S.editing = ''; S.filter = 'all'; if (root) render(); };
   window.addEventListener('act-accessories-data-updated', function () { if (root && !S.form) render(); });
   window.addEventListener('act-user-data-ready', function () { if (!root) build(); else { migrate(); if (!S.form) render(); } });
-  function init(){ if (!build()) setTimeout(function () { build(); }, 800); }
+  function init(){ if (build() || $('acc2-root')) return; const t = setInterval(function () { if (build() || $('acc2-root')) clearInterval(t); }, 400); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 500); }); else setTimeout(init, 500);
 })();
 
@@ -26171,7 +26172,10 @@ document.getElementById("manual-day-close-button")?.addEventListener("click", fu
     new MutationObserver(function () { if (sec.style.display !== 'none' && S.tab !== 'new') { try { API().reload(); } catch (_) {} render(); } }).observe(sec, { attributes: true, attributeFilter: ['style'] });
     return true;
   }
-  function init(){ if (!build()) setTimeout(build, 900); }
+  /* نحاول لحد ما القسم الجديد يتبني، مش مرتين بس */
+  function init(){ if (build() || $('pur2-root')) return; const t = setInterval(function () { if (build() || $('pur2-root')) clearInterval(t); }, 400); }
+  window.addEventListener('act-user-data-ready', function () { build(); });
+  document.addEventListener('click', function () { setTimeout(build, 30); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 600); }); else setTimeout(init, 600);
 })();
 

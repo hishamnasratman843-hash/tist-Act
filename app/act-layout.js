@@ -1,7 +1,7 @@
 /* تبديل مكان الأيقونات: الشكل القديم / الجديد */
 (function () {
   'use strict';
-  const VERSION = 'إصدار 87', KEY = 'act_layout', root = document.documentElement, $ = id => document.getElementById(id);
+  const VERSION = 'إصدار 90', KEY = 'act_layout', root = document.documentElement, $ = id => document.getElementById(id);
   const P = {
     home: 'M3 11l9-8 9 8M5 10v10h14V10', cart: 'M3 4h2l2.5 12h11L21 7H6M9 20h.01M17 20h.01', phone: 'M7 2h10v20H7zM11 18h2',
     wrench: 'M15 4a5 5 0 00-5 6.5L3 17.5 6.5 21l7-7A5 5 0 0020 9l-3 3-4-1-1-4z', menu: 'M4 6h16M4 12h16M4 18h16', box: 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',

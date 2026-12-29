@@ -112,7 +112,12 @@
 .purchase-transfer-button{background:linear-gradient(135deg,#167a54,#20a56f)!important;color:#fff!important;padding:5px 8px!important;min-height:28px!important;line-height:1.15!important;font-size:11px!important;border-radius:8px!important;white-space:nowrap!important;max-width:100%;box-shadow:none!important}
 .ind-purchase-invoice-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.ind-purchase-invoice-meta{display:flex;gap:7px 13px;flex-wrap:wrap;margin-top:8px;font-size:12px;opacity:.78}.ind-purchase-invoice-total{font-weight:900;color:#38bdf8;text-align:left}.ind-purchase-invoice-total small{display:block;font-size:11px;color:inherit;opacity:.8;margin-top:4px}.ind-purchase-details-toggle{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:12px;padding:9px 12px;border:1px solid #64748b55;border-radius:9px;background:rgba(100,116,139,.10);color:inherit;cursor:pointer;font-weight:800}.ind-purchase-invoice-lines{padding-top:8px}.ind-purchase-line{padding:12px 0;border-bottom:1px solid #64748b33}.ind-purchase-line-title{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.ind-purchase-line-title b{color:#38bdf8}.ind-purchase-line-data{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px;margin-top:9px;font-size:12px;opacity:.9}.ind-purchase-line-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.ind-purchase-line-actions button{padding:6px 10px;border:0;border-radius:8px;cursor:pointer;font-size:12px}.ind-purchase-line-notes{font-size:12px;opacity:.8}.ind-purchase-invoice-footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:12px;font-size:13px}
 </style>
-<style>.act-login-card{display:none!important}</style>
+<style>/* المشتريات القديمة ما تظهرش أبدًا */
+#independent-purchases-section>*:not(#pur2-root):not(.act-extra-back){display:none!important}
+.act-login-card{display:none!important}
+/* شاشة الدخول تظهر مرة واحدة بشكلها النهائي */
+#login-page:not(.br-skin){visibility:hidden;animation:actShowLogin 0s 9s forwards}@keyframes actShowLogin{to{visibility:visible}}
+html[data-theme="light"],html[data-theme="light"] body{background-color:#e8f0fc}</style>
 </head>
 
 <body>

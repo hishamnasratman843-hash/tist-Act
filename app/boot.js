@@ -61,6 +61,19 @@
     }
   } catch (_) {}
 
+  /* السيمة اللي اختارها المستخدم هي الوحيدة، من أول لحظة ومن غير رمشة */
+  const root = document.documentElement;
+  const wanted = () => {
+    let t = null; try { t = localStorage.getItem('actPhoneManager_theme'); } catch (_) {}
+    if (t) { try { raw.setItem('act_theme_cache', t); } catch (_) {} }
+    else { try { t = raw.getItem('act_theme_cache') || raw.getItem('actPhoneManager_theme'); } catch (_) {} }
+    return t === 'light' ? 'light' : 'dark';
+  };
+  const keepTheme = () => { const t = wanted(); if (root.getAttribute('data-theme') !== t) root.setAttribute('data-theme', t); };
+  try { root.setAttribute('data-theme', (raw.getItem('act_theme_cache') || raw.getItem('actPhoneManager_theme')) === 'light' ? 'light' : 'dark'); } catch (_) {}
+  new MutationObserver(() => keepTheme()).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  window.actKeepTheme = keepTheme;
+
   if (db) {
     const channel = 'BroadcastChannel' in window ? new BroadcastChannel(DB) : null;
     const save = (k, v) => {
@@ -76,7 +89,7 @@
     window.actRawSet = (k, v) => { data.set(k, String(v)); save(k, String(v)); };
     const api = {
       getItem: k => (data.has(phys(String(k))) ? data.get(phys(String(k))) : null),
-      setItem: (k, v) => { k = String(k); v = String(v); if (window.actBeforeSave) v = window.actBeforeSave(k, v); const logical = k; if (k === 'actKnownSignedIn') raw.setItem('act_has_session', '1'); k = phys(k); const same = data.get(k) === v; data.set(k, v); save(k, v); if (!same && window.actAfterSave) window.actAfterSave(logical); },
+      setItem: (k, v) => { k = String(k); v = String(v); if (window.actBeforeSave) v = window.actBeforeSave(k, v); const logical = k; if (k === 'actPhoneManager_theme') raw.setItem('act_theme_cache', v); if (k === 'actKnownSignedIn') raw.setItem('act_has_session', '1'); k = phys(k); const same = data.get(k) === v; data.set(k, v); save(k, v); if (!same && window.actAfterSave) window.actAfterSave(logical); },
       removeItem: k => { if (String(k) === 'actKnownSignedIn') raw.removeItem('act_has_session'); k = phys(String(k)); data.delete(k); save(k, undefined); },
       clear: () => names().forEach(api.removeItem),
       key: i => names()[i] || null

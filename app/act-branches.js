@@ -86,8 +86,9 @@
   function paintHome(force) {
     const home = $('home-section'); if (!home) return;
     let box = $('br-home');
-    if (!box) { box = document.createElement('div'); box.id = 'br-home'; box.dir = 'rtl'; const hist = home.querySelector('.dashboard-history-section'); if (hist) hist.before(box); else home.appendChild(box); force = true;
+    if (!box) { box = document.createElement('div'); box.id = 'br-home'; box.dir = 'rtl'; home.prepend(box); force = true;
       box.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if (t.dataset.brGo != null) switchTo(t.dataset.brGo); else if (t.dataset.brAct === 'add') addBranch(); else if (t.dataset.brAct === 'clear') clearBranch(); else if (t.dataset.brAct === 'shop') editShop(); else if (t.dataset.brAct === 'scan') quickScan(); else if (t.dataset.brAct === 'sellers') sellers(); }); }
+    if (home.firstElementChild !== box) home.prepend(box);
     const list = branches(), p = profile(), rows = list.map(b => Object.assign({ b }, stats(b.id)));
     const s = JSON.stringify([rows, p, current(), boss(), mayMove(), window.actAccess && window.actAccess.configured()]); if (!force && s === sig) return; sig = s;
     box.innerHTML = '<div class="br-head">' + photoTag(p.photo, 'br-mini') + '<div><b>' + esc(p.name || branchName()) + '</b><small>' + esc(branchName()) + '</small></div>' + (boss() ? '<button type="button" data-br-act="shop">⚙ بيانات المحل</button>' : '') + '</div>' +
